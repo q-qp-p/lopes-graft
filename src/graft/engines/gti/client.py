@@ -2,6 +2,7 @@ from __future__ import annotations
 
 import json
 import logging
+import ssl
 import time
 import urllib.error
 import urllib.parse
@@ -12,8 +13,6 @@ from typing import Any, cast
 from graft.engines.gti.config import GTIConfig
 
 logger = logging.getLogger("graft.gti.client")
-
-_STDLIB_URLOPEN = urllib.request.urlopen
 
 
 def quote_path_segment(segment: str) -> str:
@@ -37,9 +36,24 @@ class _SameOriginHTTPSRedirectHandler(urllib.request.HTTPRedirectHandler):
         new_parsed = urllib.parse.urlsplit(newurl)
         if new_parsed.scheme != "https" or new_parsed.netloc != orig_parsed.netloc:
             raise urllib.error.URLError(
-                f"Blocked cross-origin or non-HTTPS redirect from {orig_parsed.netloc} to {newurl}"
+                f"Blocked cross-origin or non-HTTPS redirect from {orig_parsed.netloc} "
+                f"to {new_parsed.scheme}://{new_parsed.netloc}"
             )
         return super().redirect_request(req, fp, code, msg, headers, newurl)
+
+
+def _build_https_opener() -> urllib.request.OpenerDirector:
+    opener = urllib.request.OpenerDirector()
+    https_proxies = {
+        k.lower(): v for k, v in urllib.request.getproxies().items() if k.lower() == "https"
+    }
+    opener.add_handler(urllib.request.ProxyHandler(https_proxies))
+    opener.add_handler(urllib.request.HTTPSHandler(context=ssl.create_default_context()))
+    opener.add_handler(_SameOriginHTTPSRedirectHandler())
+    opener.add_handler(urllib.request.HTTPErrorProcessor())
+    opener.add_handler(urllib.request.HTTPDefaultErrorHandler())
+    opener.add_handler(urllib.request.UnknownHandler())
+    return opener
 
 
 class GTIApiError(RuntimeError):
@@ -74,7 +88,19 @@ class GTIClient:
         self._base_delay_seconds = base_delay_seconds
         self._timeout_seconds = timeout_seconds
         self._cached_user_id: str | None = None
-        self._opener = urllib.request.build_opener(_SameOriginHTTPSRedirectHandler())
+        self._opener = _build_https_opener()
+
+    def _open(self, req: urllib.request.Request, timeout: float) -> Any:
+        return self._opener.open(req, timeout=timeout)
+
+    def _redact_secret(self, text: str) -> str:
+        if not self._config.api_key:
+            return text
+        redacted = text.replace(self._config.api_key, "<self>")
+        encoded = urllib.parse.quote(self._config.api_key.strip(), safe="")
+        if encoded:
+            redacted = redacted.replace(encoded, "<self>")
+        return redacted
 
     @property
     def config(self) -> GTIConfig:
@@ -137,7 +163,7 @@ class GTIClient:
         safe_path = (
             "/users/<self>"
             if path.startswith("/users/") and "/" not in path[len("/users/") :]
-            else path.replace(self._config.api_key, "<self>")
+            else self._redact_secret(path)
         )
         headers: dict[str, str] = {
             "x-apikey": self._config.api_key,
@@ -154,12 +180,7 @@ class GTIClient:
                 url, data=body_bytes, headers=headers, method=method
             )
             try:
-                open_fn = (
-                    self._opener.open
-                    if urllib.request.urlopen is _STDLIB_URLOPEN
-                    else urllib.request.urlopen
-                )
-                with open_fn(req, timeout=self._timeout_seconds) as resp:
+                with self._open(req, timeout=self._timeout_seconds) as resp:
                     raw_body = resp.read().decode("utf-8")
                     if not raw_body.strip():
                         return {}
@@ -196,8 +217,7 @@ class GTIClient:
                 except json.JSONDecodeError:
                     pass
 
-                if self._config.api_key:
-                    err_msg = err_msg.replace(self._config.api_key, "<self>")
+                err_msg = self._redact_secret(str(err_msg))
 
                 raise GTIApiError(
                     message=err_msg,
@@ -207,12 +227,13 @@ class GTIClient:
                     path=safe_path,
                 ) from exc
             except urllib.error.URLError as exc:
+                safe_reason = self._redact_secret(str(exc.reason))
                 if attempt <= self._max_retries:
                     delay = self._base_delay_seconds * (2 ** (attempt - 1))
                     logger.warning(
                         "Transport error contacting GTI API (%s) on %s %s; "
                         "retrying in %.2fs (%d/%d)...",
-                        exc.reason,
+                        safe_reason,
                         method,
                         safe_path,
                         delay,
@@ -222,7 +243,7 @@ class GTIClient:
                     time.sleep(delay)
                     continue
                 raise GTIApiError(
-                    message=f"Network transport error: {exc.reason}",
+                    message=f"Network transport error: {safe_reason}",
                     status_code=0,
                     error_code="TransportError",
                     method=method,

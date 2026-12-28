@@ -29,7 +29,7 @@
     },
     "adapter_class": {
       "type": "string",
-      "pattern": "^[a-zA-Z0-9_.]+\\:[a-zA-Z0-9_]+$"
+      "pattern": "^graft\\.engines\\.[a-z0-9_]+\\.[a-zA-Z0-9_.]+\\:[a-zA-Z0-9_]+$"
     },
     "capabilities": {
       "type": "object",

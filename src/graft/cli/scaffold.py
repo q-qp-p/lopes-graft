@@ -28,6 +28,7 @@ def _resolve_default_owner(cwd: Path | None = None) -> str:
             capture_output=True,
             text=True,
             check=False,
+            timeout=10,
         )
         if proc.returncode == 0 and proc.stdout.strip():
             return proc.stdout.strip()

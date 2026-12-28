@@ -7,7 +7,7 @@
 #   git config core.hooksPath .githooks
 # ==============================================================================
 
-set -eo pipefail
+set -euo pipefail
 
 echo "==> [Graft Pre-Commit] Running fast offline quality gates..."
 

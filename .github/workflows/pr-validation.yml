@@ -26,7 +26,7 @@ permissions:
   contents: read
 
 concurrency:
-  group: pr-${{ github.workflow }}-${{ github.head_ref || github.run_id }}
+  group: pr-${{ github.workflow }}-${{ github.event.pull_request.number || github.run_id }}
   cancel-in-progress: true
 
 jobs:
@@ -35,12 +35,13 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - name: Checkout repository
-        uses: actions/checkout@v7
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           fetch-depth: 0
+          persist-credentials: false
 
       - name: Install uv
-        uses: astral-sh/setup-uv@v7
+        uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
         with:
           enable-cache: true
 
@@ -75,7 +76,7 @@ jobs:
     name: Google SecOps Verification Gates
     needs: [lint-and-unit-gates]
     runs-on: ubuntu-latest
-    if: github.event.pull_request.head.repo.full_name == github.repository && github.actor != 'dependabot[bot]'
+    if: github.event.pull_request.head.repo.full_name == github.repository && github.event.pull_request.user.id != 49699333 && github.actor_id != '49699333'
     permissions:
       contents: read
       id-token: write
@@ -91,14 +92,15 @@ jobs:
 
     steps:
       - name: Checkout repository
-        uses: actions/checkout@v7
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           fetch-depth: 0
+          persist-credentials: false
 
       - name: Install uv
-        uses: astral-sh/setup-uv@v7
+        uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
         with:
-          enable-cache: true
+          enable-cache: false
 
       - name: Set up Python 3.13
         run: uv python install 3.13
@@ -108,7 +110,7 @@ jobs:
 
       - name: Authenticate to Google Cloud Staging via Workload Identity Federation
         id: auth_staging
-        uses: google-github-actions/auth@v3
+        uses: google-github-actions/auth@9f7340860df7cdfaba9f643d21e26ff0024a5e77 # v3.1.0
         with:
           token_format: "access_token"
           workload_identity_provider: ${{ secrets.GRAFT_SECOPS_WIF_PROVIDER }}
@@ -126,7 +128,7 @@ jobs:
 
       - name: Authenticate to Google Cloud Production via Workload Identity Federation
         id: auth_prod
-        uses: google-github-actions/auth@v3
+        uses: google-github-actions/auth@9f7340860df7cdfaba9f643d21e26ff0024a5e77 # v3.1.0
         with:
           token_format: "access_token"
           workload_identity_provider: ${{ secrets.GRAFT_SECOPS_WIF_PROVIDER }}
@@ -168,9 +170,10 @@ jobs:
         run: |
           COMMENT_HEADER="### 🛡️ Graft GitOps Reconciliation Plan"
 
-          # Check for existing comment to update
+          # Check for existing comment to update (drain pipe via awk to avoid SIGPIPE under pipefail)
           EXISTING_COMMENT_ID=$(gh api --paginate "repos/${GH_REPO}/issues/${PR_NUM}/comments" \
-            --jq ".[] | select(.body | startswith(\"${COMMENT_HEADER}\")) | .id" | head -n 1)
+            --jq ".[] | select((.body // \"\") | startswith(\"${COMMENT_HEADER}\")) | .id" \
+            | awk 'NR == 1 { print }')
 
           if [ -n "${EXISTING_COMMENT_ID}" ]; then
             gh api -X PATCH "repos/${GH_REPO}/issues/comments/${EXISTING_COMMENT_ID}" \
@@ -183,50 +186,81 @@ jobs:
     name: Google Threat Intelligence Verification Gates
     needs: [lint-and-unit-gates]
     runs-on: ubuntu-latest
-    if: github.event.pull_request.head.repo.full_name == github.repository && github.actor != 'dependabot[bot]'
+    if: github.event.pull_request.head.repo.full_name == github.repository && github.event.pull_request.user.id != 49699333 && github.actor_id != '49699333'
     permissions:
       contents: read
       pull-requests: write
       issues: write
     env:
-      GRAFT_GTI_API_KEY: ${{ secrets.GRAFT_GTI_API_KEY }}
-      GRAFT_GTI_STAGING_API_KEY: ${{ secrets.GRAFT_GTI_STAGING_API_KEY }}
-      GRAFT_GTI_PROD_API_KEY: ${{ secrets.GRAFT_GTI_PROD_API_KEY }}
       GRAFT_GTI_FILTER: ${{ vars.GRAFT_GTI_FILTER || 'owner:self' }}
       GRAFT_GTI_NOTIFICATION_EMAILS: ${{ vars.GRAFT_GTI_NOTIFICATION_EMAILS }}
 
     steps:
+      - name: Check GTI secret availability
+        id: gti_config
+        env:
+          GRAFT_GTI_API_KEY: ${{ secrets.GRAFT_GTI_API_KEY }}
+          GRAFT_GTI_STAGING_API_KEY: ${{ secrets.GRAFT_GTI_STAGING_API_KEY }}
+          GRAFT_GTI_PROD_API_KEY: ${{ secrets.GRAFT_GTI_PROD_API_KEY }}
+        run: |
+          has_staging="false"
+          has_prod="false"
+          has_any="false"
+          if [ -n "${GRAFT_GTI_STAGING_API_KEY}" ] || [ -n "${GRAFT_GTI_API_KEY}" ]; then
+            has_staging="true"
+            has_any="true"
+          fi
+          if [ -n "${GRAFT_GTI_PROD_API_KEY}" ] || [ -n "${GRAFT_GTI_API_KEY}" ]; then
+            has_prod="true"
+            has_any="true"
+          fi
+          {
+            echo "has_any=${has_any}"
+            echo "has_staging=${has_staging}"
+            echo "has_prod=${has_prod}"
+          } >> "$GITHUB_OUTPUT"
+
       - name: Checkout repository
-        if: env.GRAFT_GTI_API_KEY != '' || env.GRAFT_GTI_STAGING_API_KEY != '' || env.GRAFT_GTI_PROD_API_KEY != ''
-        uses: actions/checkout@v7
+        if: steps.gti_config.outputs.has_any == 'true'
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           fetch-depth: 0
+          persist-credentials: false
 
       - name: Install uv
-        if: env.GRAFT_GTI_API_KEY != '' || env.GRAFT_GTI_STAGING_API_KEY != '' || env.GRAFT_GTI_PROD_API_KEY != ''
-        uses: astral-sh/setup-uv@v7
+        if: steps.gti_config.outputs.has_any == 'true'
+        uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
         with:
-          enable-cache: true
+          enable-cache: false
 
       - name: Set up Python 3.13
-        if: env.GRAFT_GTI_API_KEY != '' || env.GRAFT_GTI_STAGING_API_KEY != '' || env.GRAFT_GTI_PROD_API_KEY != ''
+        if: steps.gti_config.outputs.has_any == 'true'
         run: uv python install 3.13
 
       - name: Install dependencies
-        if: env.GRAFT_GTI_API_KEY != '' || env.GRAFT_GTI_STAGING_API_KEY != '' || env.GRAFT_GTI_PROD_API_KEY != ''
+        if: steps.gti_config.outputs.has_any == 'true'
         run: uv sync --locked
 
       - name: Gate 6 - GTI server-side YARA-X compiler dry-run
-        if: env.GRAFT_GTI_STAGING_API_KEY != '' || env.GRAFT_GTI_API_KEY != ''
+        if: steps.gti_config.outputs.has_staging == 'true'
+        env:
+          GRAFT_GTI_API_KEY: ${{ secrets.GRAFT_GTI_API_KEY }}
+          GRAFT_GTI_STAGING_API_KEY: ${{ secrets.GRAFT_GTI_STAGING_API_KEY }}
         run: uv run graft gti verify
 
       - name: Gate 7 - GTI synthetic and Retrohunt replay test harness
-        if: env.GRAFT_GTI_STAGING_API_KEY != '' || env.GRAFT_GTI_API_KEY != ''
+        if: steps.gti_config.outputs.has_staging == 'true'
+        env:
+          GRAFT_GTI_API_KEY: ${{ secrets.GRAFT_GTI_API_KEY }}
+          GRAFT_GTI_STAGING_API_KEY: ${{ secrets.GRAFT_GTI_STAGING_API_KEY }}
         run: uv run graft gti test
 
       - name: Gate 8 - GTI GitOps scoped reconciliation plan
         id: gti_diff
-        if: env.GRAFT_GTI_PROD_API_KEY != '' || env.GRAFT_GTI_API_KEY != ''
+        if: steps.gti_config.outputs.has_prod == 'true'
+        env:
+          GRAFT_GTI_API_KEY: ${{ secrets.GRAFT_GTI_API_KEY }}
+          GRAFT_GTI_PROD_API_KEY: ${{ secrets.GRAFT_GTI_PROD_API_KEY }}
         run: |
           set +e
           DIFF_OUTPUT=$(uv run graft gti diff --env production 2>&1)
@@ -250,7 +284,7 @@ jobs:
           } > gti_diff_summary.md
 
       - name: Post GTI GitOps diff summary to PR
-        if: (env.GRAFT_GTI_PROD_API_KEY != '' || env.GRAFT_GTI_API_KEY != '') && github.event_name == 'pull_request'
+        if: steps.gti_config.outputs.has_prod == 'true' && github.event_name == 'pull_request'
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           GH_REPO: ${{ github.repository }}
@@ -259,7 +293,8 @@ jobs:
           COMMENT_HEADER="### 🛡️ Graft GTI GitOps Reconciliation Plan"
 
           EXISTING_COMMENT_ID=$(gh api --paginate "repos/${GH_REPO}/issues/${PR_NUM}/comments" \
-            --jq ".[] | select(.body | startswith(\"${COMMENT_HEADER}\")) | .id" | head -n 1)
+            --jq ".[] | select((.body // \"\") | startswith(\"${COMMENT_HEADER}\")) | .id" \
+            | awk 'NR == 1 { print }')
 
           if [ -n "${EXISTING_COMMENT_ID}" ]; then
             gh api -X PATCH "repos/${GH_REPO}/issues/comments/${EXISTING_COMMENT_ID}" \

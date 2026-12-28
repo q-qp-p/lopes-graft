@@ -93,7 +93,7 @@ def test_gti_client_injects_apikey_and_caches_user_id() -> None:
         captured_requests.append(req)
         return _FakeResponse({"data": {"type": "user", "id": "synthetic_user_01"}})
 
-    with patch("urllib.request.urlopen", side_effect=fake_urlopen):
+    with patch.object(GTIClient, "_open", side_effect=fake_urlopen):
         uid1 = client.get_current_user_id()
         uid2 = client.get_current_user_id()
 
@@ -127,7 +127,7 @@ def test_gti_client_retries_on_429_and_parses_json_api_error() -> None:
             )
         return _FakeResponse({"data": []})
 
-    with patch("urllib.request.urlopen", side_effect=fake_urlopen):
+    with patch.object(GTIClient, "_open", side_effect=fake_urlopen):
         res = client.get("/intelligence/hunting_rulesets")
 
     assert res == {"data": []}
@@ -152,7 +152,7 @@ def test_gti_client_raises_gti_api_error_on_400() -> None:
         )
 
     with (
-        patch("urllib.request.urlopen", side_effect=fake_urlopen),
+        patch.object(GTIClient, "_open", side_effect=fake_urlopen),
         pytest.raises(GTIApiError) as exc_info,
     ):
         client.post("/intelligence/hunting_rulesets", {"data": {}})
@@ -183,7 +183,7 @@ def test_gti_client_redacts_api_key_in_user_resolution_error_path() -> None:
         )
 
     with (
-        patch("urllib.request.urlopen", side_effect=fake_urlopen),
+        patch.object(GTIClient, "_open", side_effect=fake_urlopen),
         pytest.raises(GTIApiError) as exc_info,
     ):
         client.get_current_user_id()
@@ -205,3 +205,56 @@ def test_gti_config_and_client_reject_empty_netloc_cross_origin_and_unsafe_segme
     bad_key_client = GTIClient(GTIConfig(api_key="bad/../../segment"))
     with pytest.raises(ValueError, match="Invalid GTI URL path segment"):
         bad_key_client.get_current_user_id()
+
+
+def test_gti_client_redacts_api_key_in_urlerror_and_uses_https_only_opener(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    import urllib.request
+
+    monkeypatch.setattr(
+        urllib.request,
+        "getproxies",
+        lambda: {
+            "https": "https://proxy.example.com:8443",
+            "http": "http://proxy.example.com:8080",
+        },
+    )
+    cfg = GTIConfig(api_key="SYNTHETIC_TEST_KEY+000000")
+    client = GTIClient(cfg, max_retries=0, base_delay_seconds=0.0)
+
+    handlers: list[Any] = getattr(client._opener, "handlers", [])
+    handler_names = {type(h).__name__ for h in handlers}
+    assert "FileHandler" not in handler_names
+    assert "FTPHandler" not in handler_names
+    assert "HTTPHandler" not in handler_names
+    assert "DataHandler" not in handler_names
+    assert "HTTPSHandler" in handler_names
+    assert "ProxyHandler" in handler_names
+    assert "UnknownHandler" in handler_names
+    proxy_handlers = [h for h in handlers if isinstance(h, urllib.request.ProxyHandler)]
+    assert getattr(proxy_handlers[0], "proxies", {}) == {"https": "https://proxy.example.com:8443"}
+
+    monkeypatch.setattr(urllib.request, "getproxies", dict)
+    no_proxy_client = GTIClient(cfg, max_retries=0, base_delay_seconds=0.0)
+
+    for target in (client, no_proxy_client):
+        with pytest.raises(urllib.error.URLError):
+            target._opener.open("file:///etc/passwd")
+        with pytest.raises(urllib.error.URLError):
+            target._opener.open("http://www.virustotal.com/api/v3/users")
+
+    def fake_open(req: Any, timeout: float = 30.0) -> _FakeResponse:
+        raise urllib.error.URLError(
+            "Redirect blocked for https://www.virustotal.com/api/v3/users/"
+            "SYNTHETIC_TEST_KEY%2B000000 (raw SYNTHETIC_TEST_KEY+000000)"
+        )
+
+    with (
+        patch.object(client, "_open", side_effect=fake_open),
+        pytest.raises(GTIApiError) as exc_info,
+    ):
+        client.get_current_user_id()
+
+    assert "SYNTHETIC_TEST_KEY+000000" not in str(exc_info.value)
+    assert "SYNTHETIC_TEST_KEY%2B000000" not in str(exc_info.value)

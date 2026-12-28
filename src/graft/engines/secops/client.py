@@ -1,5 +1,6 @@
 import json
 import logging
+import ssl
 import time
 import urllib.error
 import urllib.parse
@@ -11,6 +12,40 @@ from graft.engines.secops.auth import SecOpsAuthResolver
 from graft.engines.secops.config import SecOpsConfig
 
 logger = logging.getLogger("graft.secops.client")
+
+
+class _SameOriginHTTPSRedirectHandler(urllib.request.HTTPRedirectHandler):
+    def redirect_request(
+        self,
+        req: urllib.request.Request,
+        fp: Any,
+        code: int,
+        msg: str,
+        headers: Any,
+        newurl: str,
+    ) -> urllib.request.Request | None:
+        orig_parsed = urllib.parse.urlsplit(req.full_url)
+        new_parsed = urllib.parse.urlsplit(newurl)
+        if new_parsed.scheme != "https" or new_parsed.netloc != orig_parsed.netloc:
+            raise urllib.error.URLError(
+                f"Blocked cross-origin or non-HTTPS redirect from {orig_parsed.netloc} "
+                f"to {new_parsed.scheme}://{new_parsed.netloc}"
+            )
+        return super().redirect_request(req, fp, code, msg, headers, newurl)
+
+
+def _build_https_opener() -> urllib.request.OpenerDirector:
+    opener = urllib.request.OpenerDirector()
+    https_proxies = {
+        k.lower(): v for k, v in urllib.request.getproxies().items() if k.lower() == "https"
+    }
+    opener.add_handler(urllib.request.ProxyHandler(https_proxies))
+    opener.add_handler(urllib.request.HTTPSHandler(context=ssl.create_default_context()))
+    opener.add_handler(_SameOriginHTTPSRedirectHandler())
+    opener.add_handler(urllib.request.HTTPErrorProcessor())
+    opener.add_handler(urllib.request.HTTPDefaultErrorHandler())
+    opener.add_handler(urllib.request.UnknownHandler())
+    return opener
 
 
 class SecOpsApiError(RuntimeError):
@@ -50,6 +85,10 @@ class SecOpsClient:
         self._max_retries = max_retries
         self._base_delay_seconds = base_delay_seconds
         self._timeout_seconds = timeout_seconds
+        self._opener = _build_https_opener()
+
+    def _open(self, req: urllib.request.Request, timeout: float) -> Any:
+        return self._opener.open(req, timeout=timeout)
 
     def _resolve_url(
         self,
@@ -75,10 +114,21 @@ class SecOpsClient:
         else:
             url = f"{base_url}/{self._config.instance_path}/{path}"
 
+        base_parsed = urllib.parse.urlsplit(base_url)
         parsed = urllib.parse.urlsplit(url)
-        if parsed.scheme != "https":
+        if parsed.scheme != "https" or not parsed.netloc:
             raise ValueError(f"Invalid URL scheme (HTTPS required): {url}")
-        quoted_path = urllib.parse.quote(urllib.parse.unquote(parsed.path), safe="/:@-")
+        if parsed.netloc != base_parsed.netloc:
+            raise ValueError(
+                f"Cross-origin SecOps URL rejected (expected {base_parsed.netloc}): {url}"
+            )
+
+        raw_segments = parsed.path.split("/")
+        decoded_segments = urllib.parse.unquote(parsed.path).split("/")
+        if ".." in raw_segments or ".." in decoded_segments:
+            raise ValueError(f"Path traversal rejected in SecOps URL: {url}")
+
+        quoted_path = urllib.parse.quote(parsed.path, safe="/:@-%")
         url = urllib.parse.urlunsplit(
             (parsed.scheme, parsed.netloc, quoted_path, parsed.query, parsed.fragment)
         )
@@ -123,7 +173,7 @@ class SecOpsClient:
         attempts = 0
         while True:
             try:
-                with urllib.request.urlopen(req, timeout=self._timeout_seconds) as response:  # noqa: S310
+                with self._open(req, timeout=self._timeout_seconds) as response:
                     raw = response.read()
                     if not raw:
                         return {}

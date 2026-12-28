@@ -10,6 +10,20 @@ from typing import Any
 
 from graft.core.models.rule import RuleEnvelope
 
+_CSV_FORMULA_START_CHARS = ("=", "+", "-", "@")
+_CSV_CONTROL_START_CHARS = ("\t", "\r", "\n")
+
+
+def sanitize_csv_cell(value: Any) -> Any:
+    if not isinstance(value, str):
+        return value
+    if value.startswith(_CSV_CONTROL_START_CHARS) or value.lstrip(" \t\r\n").startswith(
+        _CSV_FORMULA_START_CHARS
+    ):
+        return f"'{value}"
+    return value
+
+
 RuleInputItem = (
     RuleEnvelope
     | tuple[RuleEnvelope, str, Path | str | None]
@@ -571,7 +585,7 @@ def export_mitre_coverage_csv(report: MitreCoverageReport, enrich: bool = False)
             row["data_components"] = ";".join(t.data_components)
             row["mitigations"] = ";".join(t.mitigations)
             row["group_count"] = t.group_count
-        writer.writerow(row)
+        writer.writerow({k: sanitize_csv_cell(v) for k, v in row.items()})
     return buf.getvalue().rstrip("\n")
 
 
@@ -853,19 +867,18 @@ def export_gaps_csv(report: MitreGapReport) -> str:
     writer = csv.DictWriter(buf, fieldnames=fieldnames, lineterminator="\n")
     writer.writeheader()
     for g in report.gaps:
-        writer.writerow(
-            {
-                "technique_id": g.technique_id,
-                "technique_name": g.technique_name,
-                "coverage_state": g.coverage_state,
-                "group_count": g.group_count,
-                "tactics": ";".join(g.tactics),
-                "platforms": ";".join(g.platforms),
-                "detection_strategies": ";".join(g.detection_strategies),
-                "data_components": ";".join(g.data_components),
-                "partial_rules": ";".join(g.partial_rules),
-            }
-        )
+        gap_row: dict[str, Any] = {
+            "technique_id": g.technique_id,
+            "technique_name": g.technique_name,
+            "coverage_state": g.coverage_state,
+            "group_count": g.group_count,
+            "tactics": ";".join(g.tactics),
+            "platforms": ";".join(g.platforms),
+            "detection_strategies": ";".join(g.detection_strategies),
+            "data_components": ";".join(g.data_components),
+            "partial_rules": ";".join(g.partial_rules),
+        }
+        writer.writerow({k: sanitize_csv_cell(v) for k, v in gap_row.items()})
     return buf.getvalue().rstrip("\n")
 
 

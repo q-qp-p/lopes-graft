@@ -156,6 +156,12 @@ class EngineRegistry:
             )
 
         module_path, class_name = target.split(":", 1)
+        expected_prefix = f"graft.engines.{manifest.name}."
+        if not module_path.startswith(expected_prefix):
+            raise EngineError(
+                f"Adapter module '{module_path}' for engine '{manifest.name}' "
+                f"must live under '{expected_prefix}'"
+            )
         try:
             module = importlib.import_module(module_path)
             adapter_cls = getattr(module, class_name)

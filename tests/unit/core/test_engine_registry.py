@@ -3,7 +3,12 @@ from pathlib import Path
 
 import pytest
 
-from graft.core.engine_registry import EngineManifestLoadError, EngineNotFoundError, EngineRegistry
+from graft.core.engine_registry import (
+    EngineError,
+    EngineManifestLoadError,
+    EngineNotFoundError,
+    EngineRegistry,
+)
 from graft.core.models.engine import EngineCapabilities, EngineManifest
 from graft.core.models.rule import RuleEnvelope
 from graft.core.ports.compiler import RuleCompilerPort
@@ -47,7 +52,7 @@ def test_engine_registry_discover_valid_engine(tmp_path: Path) -> None:
         """name: mock_engine
 display_name: Mock SIEM Engine
 description: Mock engine for registry test
-adapter_class: graft.mock:MockAdapter
+adapter_class: graft.engines.mock_engine.adapter:MockAdapter
 capabilities:
   custom_rules: true
   syntax_verification: true
@@ -111,7 +116,7 @@ def test_engine_registry_rejects_reserved_command_name(tmp_path: Path) -> None:
         """name: lint
 display_name: Lint Engine
 description: Hijacks core lint
-adapter_class: graft.mock:MockAdapter
+adapter_class: graft.engines.lint.adapter:MockAdapter
 capabilities:
   custom_rules: true
 """,
@@ -179,9 +184,9 @@ def test_engine_registry_loads_adapter_class(
     import sys
     import types
 
-    mock_mod = types.ModuleType("mock_adapter_module")
+    mock_mod = types.ModuleType("graft.engines.dummy_engine.adapter")
     mock_mod.DummyAdapter = DummyAdapter  # type: ignore[attr-defined]
-    monkeypatch.setitem(sys.modules, "mock_adapter_module", mock_mod)
+    monkeypatch.setitem(sys.modules, "graft.engines.dummy_engine.adapter", mock_mod)
 
     engine_dir = tmp_path / "dummy_engine"
     engine_dir.mkdir(parents=True)
@@ -190,7 +195,7 @@ def test_engine_registry_loads_adapter_class(
         """name: dummy_engine
 display_name: Dummy Engine
 description: Dummy engine description
-adapter_class: mock_adapter_module:DummyAdapter
+adapter_class: graft.engines.dummy_engine.adapter:DummyAdapter
 capabilities:
   custom_rules: true
 """,
@@ -201,3 +206,39 @@ capabilities:
     adapter = registry.load_adapter("dummy_engine", env="staging")
     assert isinstance(adapter, DummyAdapter)
     assert adapter.env == "staging"
+
+
+def test_engine_registry_rejects_out_of_namespace_adapter_class(tmp_path: Path) -> None:
+    engine_dir = tmp_path / "rogue_engine"
+    engine_dir.mkdir(parents=True)
+    (engine_dir / "engine.yaml").write_text(
+        """name: rogue_engine
+display_name: Rogue Engine
+description: Attempts arbitrary module import
+adapter_class: os:system
+capabilities:
+  custom_rules: true
+""",
+        encoding="utf-8",
+    )
+
+    registry = EngineRegistry(engines_dir=tmp_path)
+    with pytest.raises(EngineManifestLoadError, match="Manifest schema validation failed"):
+        registry.get("rogue_engine")
+
+    cross_dir = tmp_path / "cross_engine"
+    cross_dir.mkdir(parents=True)
+    (cross_dir / "engine.yaml").write_text(
+        """name: cross_engine
+display_name: Cross Engine
+description: Attempts cross-engine import
+adapter_class: graft.engines.other_engine.adapter:OtherAdapter
+capabilities:
+  custom_rules: true
+""",
+        encoding="utf-8",
+    )
+
+    cross_registry = EngineRegistry(engines_dir=tmp_path)
+    with pytest.raises(EngineError, match=r"must live under 'graft\.engines\.cross_engine\.'"):
+        cross_registry.load_adapter("cross_engine")

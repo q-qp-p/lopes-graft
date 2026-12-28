@@ -294,3 +294,10 @@ def test_disabled_rules_excluded_from_coverage_and_negative_top_rejected() -> No
 
     with pytest.raises(ValueError, match="top must be >= 0"):
         calculate_mitre_gaps([r_active], top=-1)
+
+
+def test_mitre_coverage_csv_neutralizes_formula_cells() -> None:
+    r_dash = _make_rule("dash_tag_rule", {"persistence": ("T1098.001",)}, tags=("-leading-dash",))
+    cov = build_mitre_coverage_report([r_dash])
+    csv_text = export_mitre_coverage_csv(cov)
+    assert "'-leading-dash" in csv_text

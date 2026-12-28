@@ -15,11 +15,7 @@ from graft.engines.gti.client import GTIApiError, GTIClient, quote_path_segment
 logger = logging.getLogger("graft.gti.compiler")
 
 _YARA_IMPORT_LINE_RE = re.compile(r'^\s*import\s+"([a-zA-Z0-9_]+)"\s*$')
-_YARA_RULE_WRAPPER_RE = re.compile(
-    r"^\s*(?:(?:private|global)\s+)*rule\s+([a-zA-Z0-9_]+)"
-    r"(?:\s*:\s*[a-zA-Z0-9_\s]+)?\s*\{\s*(.*?)\s*\}\s*$",
-    re.DOTALL,
-)
+_YARA_IDENTIFIER_RE = re.compile(r"\A[a-zA-Z0-9_]+\Z")
 _DATASET_TOKEN_RE = re.compile(
     r"(?<![a-zA-Z0-9_$])%([a-zA-Z_][a-zA-Z0-9_]*)(?:\.([a-zA-Z_][a-zA-Z0-9_]*))?"
 )
@@ -40,6 +36,37 @@ _GRAFT_MANAGED_META_KEYS = frozenset(
         "tags",
     }
 )
+
+
+def _match_yara_rule_wrapper(text: str) -> tuple[str, str] | None:
+    stripped = text.strip()
+    if not stripped.endswith("}"):
+        return None
+    brace_idx = stripped.find("{")
+    if brace_idx == -1:
+        return None
+    header = stripped[:brace_idx].strip()
+    body = stripped[brace_idx + 1 : -1]
+
+    colon_idx = header.find(":")
+    if colon_idx != -1:
+        decl_part = header[:colon_idx].strip()
+        tags_part = header[colon_idx + 1 :].strip()
+        if not tags_part or not all(_YARA_IDENTIFIER_RE.match(t) for t in tags_part.split()):
+            return None
+    else:
+        decl_part = header
+
+    tokens = decl_part.split()
+    idx = 0
+    while idx < len(tokens) and tokens[idx] in ("private", "global"):
+        idx += 1
+    if len(tokens) - idx != 2 or tokens[idx] != "rule":
+        return None
+    rule_name = tokens[idx + 1]
+    if not _YARA_IDENTIFIER_RE.match(rule_name):
+        return None
+    return rule_name, body
 
 
 def _escape_yara_str(val: str) -> str:
@@ -128,11 +155,8 @@ def _partition_imports_and_body(raw_logic: str) -> tuple[list[str], str]:
             continue
         break
     candidate = "\n".join(remainder_lines[uncommented_start:]).strip()
-    wrapper_match = _YARA_RULE_WRAPPER_RE.match(candidate)
-    if wrapper_match:
-        remainder = wrapper_match.group(2).strip()
-    else:
-        remainder = "\n".join(remainder_lines).strip()
+    wrapper_match = _match_yara_rule_wrapper(candidate)
+    remainder = wrapper_match[1].strip() if wrapper_match else "\n".join(remainder_lines).strip()
 
     return imports, remainder
 
@@ -277,7 +301,7 @@ def deconstruct_yara_rule(remote_rule: RuleEnvelope) -> RuleEnvelope:
     imports, raw_body = _partition_imports_and_body(remote_rule.logic)
     extracted_meta, cleaned_body = _strip_existing_graft_meta(raw_body)
 
-    wrapper_match = _YARA_RULE_WRAPPER_RE.match(
+    wrapper_match = _match_yara_rule_wrapper(
         "\n".join(
             ln
             for ln in remote_rule.logic.strip().splitlines()
@@ -286,7 +310,7 @@ def deconstruct_yara_rule(remote_rule: RuleEnvelope) -> RuleEnvelope:
             and not _YARA_IMPORT_LINE_RE.match(ln.strip())
         ).strip()
     )
-    inferred_name = wrapper_match.group(1) if wrapper_match else remote_rule.metadata.name
+    inferred_name = wrapper_match[0] if wrapper_match else remote_rule.metadata.name
     final_name = _normalize_snake_case_name(
         remote_rule.metadata.name or inferred_name,
         fallback=_normalize_snake_case_name(inferred_name),

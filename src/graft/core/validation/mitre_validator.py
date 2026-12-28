@@ -3,7 +3,10 @@ import importlib.resources
 import json
 import os
 import re
+import ssl
 import tempfile
+import urllib.error
+import urllib.parse
 import urllib.request
 from collections.abc import Mapping, Sequence
 from dataclasses import dataclass
@@ -24,6 +27,56 @@ _CITATION_RE = re.compile(r"\s*\(Citation:[^)]+\)")
 _MD_LINK_RE = re.compile(r"\[([^\]]+)\]\([^)]+\)")
 _VERSION_RE = re.compile(r"^\d+(?:\.\d+)*$")
 _LEADING_DIGITS_RE = re.compile(r"^\d+")
+_MAX_STIX_RESPONSE_BYTES = 100 * 1024 * 1024
+
+
+class _HTTPSOnlyRedirectHandler(urllib.request.HTTPRedirectHandler):
+    def redirect_request(
+        self,
+        req: urllib.request.Request,
+        fp: Any,
+        code: int,
+        msg: str,
+        headers: Any,
+        newurl: str,
+    ) -> urllib.request.Request | None:
+        parsed = urllib.parse.urlsplit(newurl)
+        if parsed.scheme != "https" or not parsed.netloc:
+            raise urllib.error.URLError(
+                f"Blocked non-HTTPS redirect to {parsed.scheme}://{parsed.netloc}"
+            )
+        return super().redirect_request(req, fp, code, msg, headers, newurl)
+
+
+def _build_https_opener() -> urllib.request.OpenerDirector:
+    opener = urllib.request.OpenerDirector()
+    https_proxies = {
+        k.lower(): v for k, v in urllib.request.getproxies().items() if k.lower() == "https"
+    }
+    opener.add_handler(urllib.request.ProxyHandler(https_proxies))
+    opener.add_handler(urllib.request.HTTPSHandler(context=ssl.create_default_context()))
+    opener.add_handler(_HTTPSOnlyRedirectHandler())
+    opener.add_handler(urllib.request.HTTPErrorProcessor())
+    opener.add_handler(urllib.request.HTTPDefaultErrorHandler())
+    opener.add_handler(urllib.request.UnknownHandler())
+    return opener
+
+
+def _open_https(req: urllib.request.Request, timeout: float) -> Any:
+    return _build_https_opener().open(req, timeout=timeout)
+
+
+def _validate_https_url(url: str, label: str) -> None:
+    parsed = urllib.parse.urlsplit(url)
+    if parsed.scheme != "https" or not parsed.netloc:
+        raise ValueError(f"Invalid {label} (HTTPS required): {url}")
+
+
+def _read_bounded(resp: Any, max_bytes: int) -> bytes:
+    data: bytes = resp.read(max_bytes + 1)
+    if len(data) > max_bytes:
+        raise ValueError(f"Upstream STIX response exceeds maximum allowed size ({max_bytes} bytes)")
+    return data
 
 
 def _extract_mitre_external_id(obj: Mapping[str, Any]) -> str | None:
@@ -432,14 +485,11 @@ def resolve_upstream_stix_release(
         return cleaned, f"{DEFAULT_ATTACK_STIX_BASE_URL}/enterprise-attack-{cleaned}.json"
 
     target_index_url = index_url or DEFAULT_ATTACK_INDEX_URL
-    if not target_index_url.startswith(("https://", "http://")):
-        raise ValueError(
-            f"Invalid index URL scheme: {target_index_url}. Must start with https:// or http://"
-        )
+    _validate_https_url(target_index_url, "index URL")
 
     req = urllib.request.Request(target_index_url, headers={"User-Agent": "graft-updater"})  # noqa: S310
-    with urllib.request.urlopen(req, timeout=timeout) as resp:  # noqa: S310
-        idx_data: Any = json.loads(resp.read().decode("utf-8"))
+    with _open_https(req, timeout=timeout) as resp:
+        idx_data: Any = json.loads(_read_bounded(resp, _MAX_STIX_RESPONSE_BYTES).decode("utf-8"))
 
     if isinstance(idx_data, dict):
         collections = idx_data.get("collections", [])
@@ -456,6 +506,7 @@ def resolve_upstream_stix_release(
                             ver = str(latest.get("version", "")).strip()
                             url = str(latest.get("url", "")).strip()
                             if ver and url:
+                                _validate_https_url(url, "STIX release URL")
                                 return ver, url
 
     return "19.2", DEFAULT_ATTACK_STIX_URL
@@ -523,14 +574,13 @@ def update_mitre_taxonomy(
         except Exception:
             url = DEFAULT_ATTACK_STIX_URL
 
-    if not (url.startswith("https://") or url.startswith("http://")):
-        raise ValueError(
-            f"Invalid STIX source URL scheme: {url}. Must start with https:// or http://"
-        )
+    _validate_https_url(url, "STIX source URL")
 
     req = urllib.request.Request(url, headers={"User-Agent": "graft-updater"})  # noqa: S310
-    with urllib.request.urlopen(req, timeout=30.0) as resp:  # noqa: S310
-        stix_data: dict[str, Any] = json.loads(resp.read().decode("utf-8"))
+    with _open_https(req, timeout=30.0) as resp:
+        stix_data: dict[str, Any] = json.loads(
+            _read_bounded(resp, _MAX_STIX_RESPONSE_BYTES).decode("utf-8")
+        )
 
     payload = parse_attack_stix_bundle(stix_data, version=requested_version)
     analytics_payload = parse_attack_analytics_bundle(

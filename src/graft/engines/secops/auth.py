@@ -1,7 +1,9 @@
 import os
+import re
 import subprocess
 
 _GCLOUD_TIMEOUT_SECONDS = 15.0
+_SA_EMAIL_RE = re.compile(r"\A[a-zA-Z0-9][a-zA-Z0-9._%+-]*@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,}\Z")
 
 
 class SecOpsAuthError(RuntimeError):
@@ -14,6 +16,8 @@ class SecOpsAuthResolver:
         token: str | None = None,
         service_account_email: str | None = None,
     ) -> None:
+        if service_account_email is not None and not _SA_EMAIL_RE.match(service_account_email):
+            raise ValueError(f"Invalid SecOps service_account_email: {service_account_email!r}")
         self._token = token
         self._service_account_email = service_account_email
         self._cached_gcloud_token: str | None = None

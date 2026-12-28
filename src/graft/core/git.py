@@ -30,12 +30,14 @@ def get_changed_files(base_ref: str | None = None, cwd: Path | None = None) -> s
             return 1, []
 
     # 1. Branch diff against base
+    if base_ref is not None and base_ref.startswith("-"):
+        raise ValueError(f"Invalid git base_ref (cannot start with '-'): {base_ref!r}")
     candidates = [base_ref] if base_ref else ["origin/main...HEAD", "main...HEAD", "HEAD~1...HEAD"]
     branch_files: list[str] = []
     for target in candidates:
         if not target:
             continue
-        code, files = _run_git(["diff", "--name-only", target])
+        code, files = _run_git(["diff", "--name-only", "--end-of-options", target, "--"])
         if code == 0:
             branch_files = files
             break

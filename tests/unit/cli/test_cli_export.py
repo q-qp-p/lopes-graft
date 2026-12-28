@@ -316,6 +316,33 @@ values:
     assert "198.51.100.10;198.51.100.30" in csv_out
     assert "198.51.100.20" not in csv_out
 
+    formula_ds_dir = tmp_path / "formula_datasets"
+    formula_ds_dir.mkdir(parents=True)
+    (formula_ds_dir / "formula_items.yaml").write_text(
+        """metadata:
+  name: "formula_items"
+  description: " =cmd|' /C calc'!A0"
+  owners:
+    - "@evil_owner"
+  tags:
+    - "-leading-dash"
+  references:
+    - "https://example.com/formula"
+values:
+  - "+1+1"
+""",
+        encoding="utf-8",
+    )
+    rc_formula_csv = main(
+        ["export", "datasets", "--format", "csv", "--datasets-dir", str(formula_ds_dir)]
+    )
+    assert rc_formula_csv == 0
+    formula_csv_out = capsys.readouterr().out
+    assert "' =cmd" in formula_csv_out
+    assert "'@evil_owner" in formula_csv_out
+    assert "'-leading-dash" in formula_csv_out
+    assert "'+1+1" in formula_csv_out
+
 
 def test_export_navigator_and_mitre_aliases_with_filters_and_enrich(
     tmp_path: Path, capsys: pytest.CaptureFixture[str]

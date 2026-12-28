@@ -33,21 +33,20 @@ jobs:
       GRAFT_SECOPS_PROD_PROJECT: ${{ vars.GRAFT_SECOPS_PROD_PROJECT }}
       GRAFT_SECOPS_PROD_LOCATION: ${{ vars.GRAFT_SECOPS_PROD_LOCATION }}
       GRAFT_SECOPS_PROD_INSTANCE_ID: ${{ vars.GRAFT_SECOPS_PROD_INSTANCE_ID }}
-      GRAFT_GTI_API_KEY: ${{ secrets.GRAFT_GTI_API_KEY }}
-      GRAFT_GTI_PROD_API_KEY: ${{ secrets.GRAFT_GTI_PROD_API_KEY }}
       GRAFT_GTI_FILTER: ${{ vars.GRAFT_GTI_FILTER || 'owner:self' }}
       GRAFT_GTI_NOTIFICATION_EMAILS: ${{ vars.GRAFT_GTI_NOTIFICATION_EMAILS }}
 
     steps:
       - name: Checkout repository (full history for git blame)
-        uses: actions/checkout@v7
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           fetch-depth: 0
+          persist-credentials: false
 
       - name: Install uv
-        uses: astral-sh/setup-uv@v7
+        uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
         with:
-          enable-cache: true
+          enable-cache: false
 
       - name: Set up Python 3.13
         run: uv python install 3.13
@@ -61,7 +60,7 @@ jobs:
       - name: Authenticate to Google Cloud via Workload Identity Federation
         id: auth
         if: env.GRAFT_SECOPS_PROD_PROJECT != ''
-        uses: google-github-actions/auth@v3
+        uses: google-github-actions/auth@9f7340860df7cdfaba9f643d21e26ff0024a5e77 # v3.1.0
         with:
           token_format: "access_token"
           workload_identity_provider: ${{ secrets.GRAFT_SECOPS_WIF_PROVIDER }}
@@ -74,8 +73,13 @@ jobs:
         run: uv run graft secops apply --env production --all
 
       - name: Apply GitOps desired state to Production GTI account
-        if: env.GRAFT_GTI_PROD_API_KEY != '' || env.GRAFT_GTI_API_KEY != ''
-        run: uv run graft gti apply --env production --all
+        env:
+          GRAFT_GTI_API_KEY: ${{ secrets.GRAFT_GTI_API_KEY }}
+          GRAFT_GTI_PROD_API_KEY: ${{ secrets.GRAFT_GTI_PROD_API_KEY }}
+        run: |
+          if [ -n "${GRAFT_GTI_PROD_API_KEY}" ] || [ -n "${GRAFT_GTI_API_KEY}" ]; then
+            uv run graft gti apply --env production --all
+          fi
 
       - name: Generate threat matrix and visibility catalogs
         run: |
@@ -85,7 +89,7 @@ jobs:
           uv run graft export catalog --format csv --out exports/ruleset_catalog.csv
 
       - name: Upload release & audit artifacts
-        uses: actions/upload-artifact@v7
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: graft-governance-artifacts-${{ github.sha }}
           path: |

@@ -186,10 +186,15 @@ def test_env_non_utf8_and_single_quote_and_main_json_parse_error(
     assert load_env_file(path=bad_env) == {}
 
     quote_env = tmp_path / "quote.env"
-    quote_env.write_text('SINGLE_QUOTE_VAL="\n', encoding="utf-8")
-    monkeypatch.delenv("SINGLE_QUOTE_VAL", raising=False)
-    loaded = load_env_file(path=quote_env)
-    assert loaded["SINGLE_QUOTE_VAL"] == '"'
+    quote_env.write_text('GRAFT_SINGLE_QUOTE_VAL="\n', encoding="utf-8")
+    monkeypatch.delenv("GRAFT_SINGLE_QUOTE_VAL", raising=False)
+    try:
+        loaded = load_env_file(path=quote_env)
+        assert loaded["GRAFT_SINGLE_QUOTE_VAL"] == '"'
+    finally:
+        import os
+
+        os.environ.pop("GRAFT_SINGLE_QUOTE_VAL", None)
 
     rc = main(["--json", "--nonexistent-flag-xyz"])
     assert rc != 0
@@ -439,7 +444,7 @@ def test_engine_registry_manifest_mismatch_and_markdown_pipe_escaping(tmp_path: 
         """name: mismatched_name
 display_name: Mismatched
 description: Mismatched engine
-adapter_class: mock:Adapter
+adapter_class: graft.engines.mismatched_name.adapter:Adapter
 capabilities:
   custom_rules: true
 environments:
@@ -704,7 +709,7 @@ values: ["192.0.2.1"]
         """name: no_managed_eng
 display_name: No Managed Engine
 description: Test engine without managed rules
-adapter_class: mock:Adapter
+adapter_class: graft.engines.no_managed_eng.adapter:Adapter
 capabilities:
   custom_rules: true
   managed_rules: false

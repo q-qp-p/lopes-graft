@@ -1,7 +1,11 @@
 import os
+import re
 from pathlib import Path
 
 _DEFAULT_ENGINES_DIR = Path(__file__).resolve().parent.parent / "engines"
+# Restrict implicit .env loading to GRAFT_* keys so untrusted workspaces cannot
+# inject process-control variables (e.g. GIT_CONFIG_COUNT, CLOUDSDK_PYTHON, HTTPS_PROXY).
+_ALLOWED_ENV_KEY_RE = re.compile(r"\AGRAFT_[A-Z0-9_]+\Z")
 
 
 def _load_single_env_file(target: Path, loaded: dict[str, str]) -> None:
@@ -28,13 +32,16 @@ def _load_single_env_file(target: Path, loaded: dict[str, str]) -> None:
         key = key.strip()
         val = val.strip()
 
+        if not _ALLOWED_ENV_KEY_RE.match(key):
+            continue
+
         if len(val) >= 2 and (
             (val.startswith('"') and val.endswith('"'))
             or (val.startswith("'") and val.endswith("'"))
         ):
             val = val[1:-1]
 
-        if key and key not in os.environ:
+        if key not in os.environ:
             os.environ[key] = val
             loaded[key] = val
 

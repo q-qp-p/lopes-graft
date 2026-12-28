@@ -77,7 +77,7 @@ flowchart TD
 1. **GitHub Secrets Masking:** Pull requests originating from forks do not have access to repository secrets.
 2. **Workflow Guard:** The cloud verification job explicitly declares:
    ```yaml
-   if: github.event.pull_request.head.repo.full_name == github.repository && github.actor != 'dependabot[bot]'
+   if: github.event.pull_request.head.repo.full_name == github.repository && github.event.pull_request.user.id != 49699333 && github.actor_id != '49699333'
    ```
    External PRs and automated dependency bump PRs automatically skip cloud interactions and execute only offline quality gates (`ruff`, `mypy`, `pytest`, `graft lint`).
 3. **Read-Only PR Gates:** Even on internal branches, PR gates perform only read-only syntax dry runs (`graft <engine> verify`), scoped diff plans (`graft <engine> diff`), or quarantined staging replay tests (`graft <engine> test`). Live production rule changes are applied exclusively upon merge to `main`.

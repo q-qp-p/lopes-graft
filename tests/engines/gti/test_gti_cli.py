@@ -377,7 +377,9 @@ def test_gti_workflow_steps_and_cloud_gates() -> None:
     jobs = pr_data.get("jobs", {})
     assert "gti-cloud-gates" in jobs
     gti_job = jobs["gti-cloud-gates"]
-    assert "dependabot[bot]" in str(gti_job.get("if", ""))
+    gti_if = str(gti_job.get("if", ""))
+    assert "49699333" in gti_if
+    assert "github.actor !=" not in gti_if
     pr_runs = [s.get("run", "") for j in jobs.values() for s in j.get("steps", []) if "run" in s]
     assert any("graft gti verify" in r for r in pr_runs)
     assert any("graft gti test" in r for r in pr_runs)

@@ -2,6 +2,8 @@ import subprocess
 from pathlib import Path
 from unittest.mock import patch
 
+import pytest
+
 from graft.core.git import get_changed_files
 
 
@@ -106,3 +108,8 @@ def test_get_changed_files_clean_branch_does_not_fallback_to_head_minus_one(tmp_
         changed = get_changed_files(cwd=tmp_path)
 
     assert changed == set()
+
+
+def test_get_changed_files_rejects_option_injection_base_ref(tmp_path: Path) -> None:
+    with pytest.raises(ValueError, match="Invalid git base_ref"):
+        get_changed_files(base_ref="--output=/tmp/overwrite", cwd=tmp_path)

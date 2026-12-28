@@ -495,8 +495,8 @@ def test_clear_rows_ignores_404_and_fetch_rows_stops_at_max_rows() -> None:
     client.queue_response(
         {
             "dataTableRows": [
-                {"name": ".../dataTableRows/row_gone", "values": ["1.1.1.1"]},
-                {"name": ".../dataTableRows/row_live", "values": ["2.2.2.2"]},
+                {"name": ".../dataTableRows/row_gone", "values": ["192.0.2.1"]},
+                {"name": ".../dataTableRows/row_live", "values": ["198.51.100.2"]},
             ]
         }
     )

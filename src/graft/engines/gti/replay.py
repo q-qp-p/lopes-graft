@@ -32,12 +32,11 @@ _FOR_HEADER_RE = re.compile(
 )
 _DEFINED_PAREN_RE = re.compile(r"\bdefined\s*\(\s*([a-zA-Z_][a-zA-Z0-9_.]*)\s*\)")
 _DEFINED_BARE_RE = re.compile(r"\bdefined\s+([a-zA-Z_][a-zA-Z0-9_.]*)\b")
-_QUANTIFIER_OF_RE = re.compile(
-    r"\b(any|all|\d+)\s+of\s+(them|\(\s*\$[a-zA-Z0-9_*]+(?:\s*,\s*\$[a-zA-Z0-9_*]+)*\s*\))"
-)
+_QUANTIFIER_OF_RE = re.compile(r"\b(any|all|\d+)\s+of\s+(them|\([^)]+\))")
+_STRING_REF_PATTERN_RE = re.compile(r"\A\$[a-zA-Z0-9_*]+\Z")
 _COUNT_VAR_RE = re.compile(r"#([a-zA-Z0-9_]+)\b")
-_ARITH_SUM_PAREN_RE = re.compile(r"\(\s*(\d+(?:\s*\+\s*\d+)+)\s*\)")
-_ARITH_SUM_BARE_RE = re.compile(r"\b(\d+(?:\s*\+\s*\d+)+)\b")
+_ARITH_ADD_STEP_RE = re.compile(r"\b(\d+)\s*\+\s*(\d+)\b")
+_PAREN_INT_RE = re.compile(r"\(\s*(\d+)\s*\)")
 
 
 class _StringSpec:
@@ -298,7 +297,9 @@ def _evaluate_condition_against_payload(
             candidate_vars = list(string_defs.keys())
         else:
             inner = target[1:-1]
-            patterns = [p.strip() for p in inner.split(",") if p.strip()]
+            patterns = [p.strip() for p in inner.split(",")]
+            if not patterns or not all(_STRING_REF_PATTERN_RE.match(p) for p in patterns):
+                return match.group(0)
             candidate_vars = []
             for var_name in string_defs:
                 for pat in patterns:
@@ -328,12 +329,18 @@ def _evaluate_condition_against_payload(
 
     expr = _COUNT_VAR_RE.sub(_eval_count_var, expr)
 
-    def _eval_arith_sum(match: re.Match[str]) -> str:
-        parts = [int(p.strip()) for p in match.group(1).split("+")]
-        return str(sum(parts))
-
-    expr = _ARITH_SUM_PAREN_RE.sub(_eval_arith_sum, expr)
-    expr = _ARITH_SUM_BARE_RE.sub(_eval_arith_sum, expr)
+    changed_arith = False
+    while True:
+        updated = _ARITH_ADD_STEP_RE.sub(
+            lambda m: str(int(m.group(1)) + int(m.group(2))),
+            expr,
+        )
+        if updated == expr:
+            break
+        expr = updated
+        changed_arith = True
+    if changed_arith:
+        expr = _PAREN_INT_RE.sub(r"\1", expr)
 
     for var_name in sorted(string_defs.keys(), key=len, reverse=True):
         matched = string_counts.get(var_name, 0) > 0

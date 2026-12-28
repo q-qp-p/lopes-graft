@@ -276,12 +276,12 @@ def _extract_active_dataset_values(
     effective_date: date,
 ) -> tuple[str, ...]:
     try:
-        for ev in yaml.parse(content):
+        for ev in yaml.parse(content, Loader=yaml.SafeLoader):
             if isinstance(ev, yaml.AliasEvent) or getattr(ev, "anchor", None) is not None:
                 raise DatasetLoadError(
                     "YAML anchors and aliases are not supported in dataset definitions"
                 )
-        root_node = yaml.compose(content)
+        root_node = yaml.compose(content, Loader=yaml.SafeLoader)
     except yaml.YAMLError as exc:
         raise DatasetLoadError(f"YAML compose error: {exc}") from exc
 

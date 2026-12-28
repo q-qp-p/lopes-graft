@@ -184,3 +184,34 @@ def test_secops_config_partial_staging_vars_do_not_mix_with_prod_fallback(
     assert staging_cfg.location == "us"
     assert staging_cfg.instance_id == "prod-instance"
     assert staging_cfg.is_same_instance(prod_cfg)
+
+
+def test_secops_config_rejects_malicious_host_path_or_sa_values() -> None:
+    with pytest.raises(ValueError, match="location"):
+        SecOpsConfig(project="test-proj", location="attacker.example#", instance_id="inst-1")
+    with pytest.raises(ValueError, match="project"):
+        SecOpsConfig(project="test/../evil", location="us", instance_id="inst-1")
+    with pytest.raises(ValueError, match="instance_id"):
+        SecOpsConfig(project="test-proj", location="us", instance_id="inst/../../rules")
+    with pytest.raises(ValueError, match="api_version"):
+        SecOpsConfig(
+            project="test-proj", location="us", instance_id="inst-1", api_version="v1/../../evil"
+        )
+    with pytest.raises(ValueError, match="service_account_email"):
+        SecOpsConfig(
+            project="test-proj",
+            location="us",
+            instance_id="inst-1",
+            service_account_email="--flag-injection",
+        )
+    with pytest.raises(ValueError, match="location"):
+        SecOpsConfig(project="test-proj", location="us\n", instance_id="inst-1")
+    with pytest.raises(ValueError, match="project"):
+        SecOpsConfig(project="test-proj\n", location="us", instance_id="inst-1")
+    with pytest.raises(ValueError, match="service_account_email"):
+        SecOpsConfig(
+            project="test-proj",
+            location="us",
+            instance_id="inst-1",
+            service_account_email="sa@proj.iam.gserviceaccount.com\n",
+        )

@@ -9,7 +9,7 @@ from pathlib import Path
 from typing import Any
 
 from graft.core.blame import extract_git_metadata
-from graft.core.mitre_intelligence import enrich_rule_mitre_metadata
+from graft.core.mitre_intelligence import enrich_rule_mitre_metadata, sanitize_csv_cell
 from graft.core.models.managed import ManagedState
 from graft.core.models.rule import RuleEnvelope
 from graft.core.ports.engine import EngineAdapter
@@ -284,7 +284,7 @@ def export_catalog_csv(entries: Sequence[CatalogEntry], enrich: bool = False) ->
             row["data_components"] = ";".join(enr["data_components"])
             row["mitigations"] = ";".join(enr["mitigations"])
             row["group_count"] = enr["group_count"]
-        writer.writerow(row)
+        writer.writerow({k: sanitize_csv_cell(v) for k, v in row.items()})
 
     return output.getvalue()
 

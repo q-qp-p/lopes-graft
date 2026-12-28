@@ -3,6 +3,7 @@ import json
 import logging
 import urllib.error
 import urllib.request
+from http.client import HTTPMessage
 from typing import Any
 
 import pytest
@@ -23,7 +24,7 @@ def secops_config() -> SecOpsConfig:
 
 @pytest.fixture
 def auth_resolver() -> SecOpsAuthResolver:
-    bearer = "dummy-credential-value"
+    bearer = "SYNTHETIC_TEST_BEARER_000000"
     return SecOpsAuthResolver(token=bearer)
 
 
@@ -52,7 +53,9 @@ def test_client_successful_get_request(
         recorded_request.append(req)
         return MockResponse()
 
-    monkeypatch.setattr(urllib.request, "urlopen", mock_urlopen)
+    monkeypatch.setattr(
+        SecOpsClient, "_open", lambda self, req, timeout=30.0: mock_urlopen(req, timeout=timeout)
+    )
 
     client = SecOpsClient(config=secops_config, auth_resolver=auth_resolver)
     result = client.request("GET", "rules")
@@ -64,7 +67,7 @@ def test_client_successful_get_request(
         req.full_url
         == "https://us-chronicle.googleapis.com/v1/projects/test-proj/locations/us/instances/11111111-2222-3333-4444-555555555555/rules"
     )
-    assert req.headers["Authorization"] == "Bearer dummy-credential-value"
+    assert req.headers["Authorization"] == "Bearer SYNTHETIC_TEST_BEARER_000000"
     assert req.headers["Accept"] == "application/json"
 
 
@@ -93,7 +96,9 @@ def test_client_successful_post_request_with_colon_action(
         recorded_request.append(req)
         return MockResponse()
 
-    monkeypatch.setattr(urllib.request, "urlopen", mock_urlopen)
+    monkeypatch.setattr(
+        SecOpsClient, "_open", lambda self, req, timeout=30.0: mock_urlopen(req, timeout=timeout)
+    )
 
     client = SecOpsClient(config=secops_config, auth_resolver=auth_resolver)
     payload = {"ruleText": "rule test { condition: true }"}
@@ -131,7 +136,9 @@ def test_client_http_error_parsing(
             fp=io.BytesIO(error_bytes),
         )
 
-    monkeypatch.setattr(urllib.request, "urlopen", mock_urlopen)
+    monkeypatch.setattr(
+        SecOpsClient, "_open", lambda self, req, timeout=30.0: mock_urlopen(req, timeout=timeout)
+    )
 
     client = SecOpsClient(config=secops_config, auth_resolver=auth_resolver)
     with pytest.raises(SecOpsApiError) as exc_info:
@@ -182,7 +189,9 @@ def test_client_retry_on_429_then_success(
         return MockSuccessResponse()
 
     sleep_calls: list[float] = []
-    monkeypatch.setattr(urllib.request, "urlopen", mock_urlopen)
+    monkeypatch.setattr(
+        SecOpsClient, "_open", lambda self, req, timeout=30.0: mock_urlopen(req, timeout=timeout)
+    )
     monkeypatch.setattr("time.sleep", lambda s: sleep_calls.append(s))
 
     client = SecOpsClient(config=secops_config, auth_resolver=auth_resolver, max_retries=2)
@@ -241,7 +250,9 @@ def test_client_retry_on_502_and_504_then_success(
         return MockSuccessResponse()
 
     sleep_calls: list[float] = []
-    monkeypatch.setattr(urllib.request, "urlopen", mock_urlopen)
+    monkeypatch.setattr(
+        SecOpsClient, "_open", lambda self, req, timeout=30.0: mock_urlopen(req, timeout=timeout)
+    )
     monkeypatch.setattr("time.sleep", lambda s: sleep_calls.append(s))
 
     client = SecOpsClient(config=secops_config, auth_resolver=auth_resolver, max_retries=2)
@@ -292,7 +303,9 @@ def test_client_retry_on_timeout_then_success(
         return MockSuccessResponse()
 
     sleep_calls: list[float] = []
-    monkeypatch.setattr(urllib.request, "urlopen", mock_urlopen)
+    monkeypatch.setattr(
+        SecOpsClient, "_open", lambda self, req, timeout=30.0: mock_urlopen(req, timeout=timeout)
+    )
     monkeypatch.setattr("time.sleep", lambda s: sleep_calls.append(s))
 
     client = SecOpsClient(config=secops_config, auth_resolver=auth_resolver, max_retries=2)
@@ -320,7 +333,9 @@ def test_client_network_urlerror_wrapped_in_secops_api_error(
         raise urllib.error.URLError("Temporary failure in name resolution")
 
     sleep_calls: list[float] = []
-    monkeypatch.setattr(urllib.request, "urlopen", mock_urlopen)
+    monkeypatch.setattr(
+        SecOpsClient, "_open", lambda self, req, timeout=30.0: mock_urlopen(req, timeout=timeout)
+    )
     monkeypatch.setattr("time.sleep", lambda s: sleep_calls.append(s))
 
     client = SecOpsClient(config=secops_config, auth_resolver=auth_resolver, max_retries=2)
@@ -349,7 +364,9 @@ def test_client_timeout_error_wrapped_in_secops_api_error(
         raise TimeoutError("The read operation timed out")
 
     sleep_calls: list[float] = []
-    monkeypatch.setattr(urllib.request, "urlopen", mock_urlopen)
+    monkeypatch.setattr(
+        SecOpsClient, "_open", lambda self, req, timeout=30.0: mock_urlopen(req, timeout=timeout)
+    )
     monkeypatch.setattr("time.sleep", lambda s: sleep_calls.append(s))
 
     client = SecOpsClient(config=secops_config, auth_resolver=auth_resolver, max_retries=2)
@@ -405,6 +422,73 @@ def test_client_rejects_cleartext_http_urls(
     standard = client._resolve_url("rules/ru_12345")
     assert standard.endswith("/rules/ru_12345")
 
+    with pytest.raises(ValueError, match="Cross-origin"):
+        client._resolve_url("https://attacker.example.com/v1/rules")
+
+    with pytest.raises(ValueError, match="traversal"):
+        client._resolve_url("dataTables/..%2f..%2frules")
+
+    with pytest.raises(ValueError, match="traversal"):
+        client._resolve_url("dataTables/../rules")
+
+
+def test_client_uses_https_only_opener_and_blocks_cross_origin_redirects(
+    secops_config: SecOpsConfig,
+    auth_resolver: SecOpsAuthResolver,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    monkeypatch.setattr(
+        urllib.request,
+        "getproxies",
+        lambda: {
+            "https": "https://proxy.example.com:8443",
+            "http": "http://proxy.example.com:8080",
+        },
+    )
+    client = SecOpsClient(config=secops_config, auth_resolver=auth_resolver)
+    handlers: list[Any] = getattr(client._opener, "handlers", [])
+    handler_names = {type(h).__name__ for h in handlers}
+    assert "FileHandler" not in handler_names
+    assert "FTPHandler" not in handler_names
+    assert "HTTPHandler" not in handler_names
+    assert "DataHandler" not in handler_names
+    assert "HTTPSHandler" in handler_names
+    assert "ProxyHandler" in handler_names
+    assert "UnknownHandler" in handler_names
+    proxy_handlers = [h for h in handlers if isinstance(h, urllib.request.ProxyHandler)]
+    assert getattr(proxy_handlers[0], "proxies", {}) == {"https": "https://proxy.example.com:8443"}
+
+    monkeypatch.setattr(urllib.request, "getproxies", dict)
+    no_proxy_client = SecOpsClient(config=secops_config, auth_resolver=auth_resolver)
+
+    for target in (client, no_proxy_client):
+        with pytest.raises(urllib.error.URLError):
+            target._opener.open("file:///etc/passwd")
+        with pytest.raises(urllib.error.URLError):
+            target._opener.open("http://us-chronicle.googleapis.com/v1/rules")
+
+    req = urllib.request.Request("https://us-chronicle.googleapis.com/v1/rules")
+    redirect_handlers = [h for h in handlers if isinstance(h, urllib.request.HTTPRedirectHandler)]
+    assert len(redirect_handlers) == 1
+    with pytest.raises(urllib.error.URLError, match="Blocked cross-origin or non-HTTPS redirect"):
+        redirect_handlers[0].redirect_request(
+            req,
+            io.BytesIO(b""),
+            302,
+            "Found",
+            HTTPMessage(),
+            "https://attacker.example.com/steal",
+        )
+    with pytest.raises(urllib.error.URLError, match="Blocked cross-origin or non-HTTPS redirect"):
+        redirect_handlers[0].redirect_request(
+            req,
+            io.BytesIO(b""),
+            302,
+            "Found",
+            HTTPMessage(),
+            "http://us-chronicle.googleapis.com/v1/rules",
+        )
+
 
 def test_client_http_error_non_dict_json_payloads(
     secops_config: SecOpsConfig,
@@ -424,7 +508,11 @@ def test_client_http_error_non_dict_json_payloads(
                 fp=io.BytesIO(_b),
             )
 
-        monkeypatch.setattr(urllib.request, "urlopen", mock_urlopen)
+        monkeypatch.setattr(
+            SecOpsClient,
+            "_open",
+            lambda self, req, timeout=30.0: mock_urlopen(req, timeout=timeout),
+        )
         with pytest.raises(SecOpsApiError) as exc_info:
             client.request("GET", "rules")
         assert exc_info.value.status_code == 400

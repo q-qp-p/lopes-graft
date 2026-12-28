@@ -270,7 +270,9 @@ def test_secops_workflow_steps_and_cloud_gates() -> None:
     jobs = pr_data.get("jobs", {})
 
     cloud_job = jobs.get("secops-cloud-gates", {})
-    assert "dependabot[bot]" in str(cloud_job.get("if", ""))
+    cloud_if = str(cloud_job.get("if", ""))
+    assert "49699333" in cloud_if
+    assert "github.actor !=" not in cloud_if
     cloud_perms = cloud_job.get("permissions", {})
     assert cloud_perms.get("id-token") == "write"
     assert cloud_perms.get("pull-requests") == "write"

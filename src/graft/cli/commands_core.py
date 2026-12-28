@@ -44,6 +44,7 @@ from graft.core.mitre_intelligence import (
     render_gaps_table,
     render_inspect_text,
     render_mitre_coverage_table,
+    sanitize_csv_cell,
 )
 from graft.core.models.managed import ManagedState
 from graft.core.models.rule import RuleEnvelope
@@ -609,12 +610,12 @@ def execute_export(
             for item in ds_items:
                 writer.writerow(
                     [
-                        item["name"],
-                        item["description"],
-                        ";".join(item["owners"]),
-                        ";".join(item["tags"]),
+                        sanitize_csv_cell(item["name"]),
+                        sanitize_csv_cell(item["description"]),
+                        sanitize_csv_cell(";".join(item["owners"])),
+                        sanitize_csv_cell(";".join(item["tags"])),
                         item["value_count"],
-                        ";".join(item["values"]),
+                        sanitize_csv_cell(";".join(item["values"])),
                     ]
                 )
             output_str = buf.getvalue().rstrip("\n")

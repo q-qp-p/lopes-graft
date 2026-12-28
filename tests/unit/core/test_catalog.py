@@ -306,6 +306,55 @@ def test_export_catalog_csv() -> None:
     assert "has_tests" not in rows[0]
 
 
+def test_export_catalog_csv_neutralizes_formula_injection() -> None:
+    entry = CatalogEntry(
+        id="00000000-0000-0000-0000-000000000002",
+        name="formula_rule",
+        engine="siem_alpha",
+        rule_type="custom",
+        status="enabled",
+        description="=cmd|' /C calc'!A0",
+        mitre_attack=("TA0001:T1566.002",),
+        tags=("+tag", "-tag"),
+        author="@evil_author",
+        owners=("=SUM(A1:A2)",),
+        owner_count=1,
+        created_at="2026-01-01",
+        last_modified_at="2026-09-22",
+        review_count=1,
+        contributor_count=1,
+    )
+
+    csv_output = export_catalog_csv([entry])
+    rows = list(csv.DictReader(io.StringIO(csv_output)))
+    assert rows[0]["description"].startswith("'=")
+    assert rows[0]["tags"].startswith("'+")
+    assert rows[0]["author"].startswith("'@")
+    assert rows[0]["owners"].startswith("'=")
+
+    whitespace_entry = CatalogEntry(
+        id="00000000-0000-0000-0000-000000000003",
+        name="ws_formula_rule",
+        engine="siem_alpha",
+        rule_type="custom",
+        status="enabled",
+        description=" =cmd|' /C calc'!A0",
+        mitre_attack=("TA0001:T1566.002",),
+        tags=("normal",),
+        author='\n=HYPERLINK("https://example.com")',
+        owners=("  +1+1",),
+        owner_count=1,
+        created_at="2026-01-01",
+        last_modified_at="2026-09-22",
+        review_count=1,
+        contributor_count=1,
+    )
+    ws_rows = list(csv.DictReader(io.StringIO(export_catalog_csv([whitespace_entry]))))
+    assert ws_rows[0]["description"].startswith("' =")
+    assert ws_rows[0]["author"].startswith("'\n=")
+    assert ws_rows[0]["owners"].startswith("'  +")
+
+
 def test_export_catalog_json() -> None:
     entry = CatalogEntry(
         id="00000000-0000-0000-0000-000000000001",

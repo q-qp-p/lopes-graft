@@ -164,3 +164,12 @@ def test_auth_resolver_gcloud_timeout_and_token_caching(monkeypatch: pytest.Monk
     cached_resolver.invalidate()
     assert cached_resolver.get_token() == "refreshed-token-2"
     assert mock_run.call_count == 2
+
+
+def test_auth_resolver_rejects_invalid_service_account_email() -> None:
+    with pytest.raises(ValueError, match="service_account_email"):
+        SecOpsAuthResolver(service_account_email="--impersonate-flag")
+    with pytest.raises(ValueError, match="service_account_email"):
+        SecOpsAuthResolver(service_account_email="not-an-email")
+    with pytest.raises(ValueError, match="service_account_email"):
+        SecOpsAuthResolver(service_account_email="sa@proj.iam.gserviceaccount.com\n")

@@ -1,8 +1,11 @@
+import re
 import stat
 from pathlib import Path
 from typing import Any
 
 import yaml
+
+SHA_PIN_RE = re.compile(r"^[a-zA-Z0-9_.-]+/[a-zA-Z0-9_./-]+@[0-9a-f]{40}$")
 
 
 def test_github_workflows_exist_and_are_valid_yaml() -> None:
@@ -64,8 +67,20 @@ def test_pr_validation_workflow_structure() -> None:
     assert any("pytest" in r for r in step_runs), "Must execute pytest"
     assert any("graft lint" in r for r in step_runs), "Must execute graft lint"
 
-    assert any("actions/checkout@v7" in u for u in step_uses), "Must use actions/checkout@v7"
-    assert any("astral-sh/setup-uv@v7" in u for u in step_uses), "Must use astral-sh/setup-uv@v7"
+    assert any(u.startswith("actions/checkout@") for u in step_uses), "Must use actions/checkout"
+    assert any(u.startswith("astral-sh/setup-uv@") for u in step_uses), (
+        "Must use astral-sh/setup-uv"
+    )
+    assert "github.event.pull_request.number" in str(data.get("concurrency", {}).get("group", ""))
+
+    for job_name, job in jobs.items():
+        job_perms = job.get("permissions", {})
+        if any(v == "write" for v in job_perms.values()):
+            for step in job.get("steps", []):
+                if str(step.get("uses", "")).startswith("astral-sh/setup-uv@"):
+                    assert step.get("with", {}).get("enable-cache") is False, (
+                        f"Privileged job '{job_name}' must disable setup-uv caching"
+                    )
 
 
 def test_deploy_production_workflow_structure() -> None:
@@ -108,12 +123,19 @@ def test_deploy_production_workflow_structure() -> None:
     assert sync_runs and all("uv sync --locked" in r for r in sync_runs), (
         "All uv sync steps in deploy-production.yml must use --locked"
     )
-    assert any("actions/checkout@v7" in u for u in step_uses), "Must use actions/checkout@v7"
-    assert any("astral-sh/setup-uv@v7" in u for u in step_uses), "Must use astral-sh/setup-uv@v7"
+    assert any(u.startswith("actions/checkout@") for u in step_uses), "Must use actions/checkout"
+    assert any(u.startswith("astral-sh/setup-uv@") for u in step_uses), (
+        "Must use astral-sh/setup-uv"
+    )
+    for step in all_steps:
+        if str(step.get("uses", "")).startswith("astral-sh/setup-uv@"):
+            assert step.get("with", {}).get("enable-cache") is False, (
+                "deploy-production.yml must disable setup-uv caching to prevent cache poisoning"
+            )
     assert any("graft export matrix" in r for r in step_runs), "Must export threat matrix layer"
     assert any("graft export catalog" in r for r in step_runs), "Must export catalog"
-    assert any("actions/upload-artifact@v7" in u for u in step_uses), (
-        "Must upload release artifacts with actions/upload-artifact@v7"
+    assert any(u.startswith("actions/upload-artifact@") for u in step_uses), (
+        "Must upload release artifacts with actions/upload-artifact"
     )
 
 
@@ -135,6 +157,52 @@ def test_dependabot_configuration() -> None:
     )
     assert ecosystems["uv"].get("commit-message", {}).get("prefix") == "deps"
     assert ecosystems["github-actions"].get("commit-message", {}).get("prefix") == "ci"
+    for eco, cfg in ecosystems.items():
+        cooldown = cfg.get("cooldown", {})
+        assert isinstance(cooldown, dict) and cooldown.get("default-days", 0) >= 7, (
+            f"Dependabot ecosystem '{eco}' must configure cooldown.default-days >= 7"
+        )
+
+
+def test_security_guardrails_workflow_alignment_and_action_pinning() -> None:
+    sec_path = Path(".github/workflows/security.yml")
+    assert sec_path.is_file(), ".github/workflows/security.yml must exist"
+    sec_data: dict[Any, Any] = yaml.safe_load(sec_path.read_text(encoding="utf-8"))
+
+    triggers = sec_data.get("on") or sec_data.get(True)
+    assert isinstance(triggers, dict)
+    pr_types = triggers.get("pull_request", {}).get("types", [])
+    for required_type in ("opened", "synchronize", "reopened", "labeled", "unlabeled"):
+        assert required_type in pr_types, (
+            f"security.yml on.pull_request.types must include '{required_type}'"
+        )
+
+    assert sec_data.get("permissions") == {"contents": "read"}
+    sec_uses = str(sec_data.get("jobs", {}).get("security", {}).get("uses", ""))
+    assert sec_uses == "lopes/.github/.github/workflows/security.yml@main"
+
+    for wf in sorted(Path(".github/workflows").glob("*.yml")):
+        wf_data: dict[str, Any] = yaml.safe_load(wf.read_text(encoding="utf-8"))
+        for job_name, job in (wf_data.get("jobs") or {}).items():
+            job_uses = job.get("uses")
+            if job_uses and not str(job_uses).startswith("lopes/.github/"):
+                assert SHA_PIN_RE.match(str(job_uses)), (
+                    f"{wf.name}:{job_name} reusable workflow must be SHA-pinned: {job_uses}"
+                )
+            for step in job.get("steps", []):
+                uses = step.get("uses")
+                if not uses:
+                    continue
+                uses_str = str(uses)
+                if not uses_str.startswith("lopes/.github/"):
+                    assert SHA_PIN_RE.match(uses_str), (
+                        f"{wf.name}:{job_name} step '{step.get('name')}' "
+                        f"must pin third-party action to 40-char SHA: {uses_str}"
+                    )
+                if uses_str.startswith("actions/checkout@"):
+                    assert step.get("with", {}).get("persist-credentials") is False, (
+                        f"{wf.name}:{job_name} checkout must set persist-credentials: false"
+                    )
 
 
 def test_pre_commit_hook_exists_and_is_executable() -> None:

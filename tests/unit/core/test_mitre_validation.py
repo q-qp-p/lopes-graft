@@ -374,7 +374,9 @@ def test_check_upstream_mitre_version_and_offline_fallback() -> None:
     }
     raw_bytes = json.dumps(sample_index).encode("utf-8")
 
-    with patch("urllib.request.urlopen", return_value=io.BytesIO(raw_bytes)):
+    with patch(
+        "graft.core.validation.mitre_validator._open_https", return_value=io.BytesIO(raw_bytes)
+    ):
         status = check_upstream_mitre_version(
             current_version="19.2", index_url="https://example.com/index.json"
         )
@@ -383,7 +385,10 @@ def test_check_upstream_mitre_version_and_offline_fallback() -> None:
     assert status["update_available"] is True
     assert status["offline"] is False
 
-    with patch("urllib.request.urlopen", side_effect=OSError("network unreachable")):
+    with patch(
+        "graft.core.validation.mitre_validator._open_https",
+        side_effect=OSError("network unreachable"),
+    ):
         offline_status = check_upstream_mitre_version(
             current_version="19.2", index_url="https://example.com/index.json"
         )
@@ -418,9 +423,9 @@ def test_update_mitre_taxonomy(tmp_path: Path) -> None:
     target_file = tmp_path / "mitre_test.json"
     analytics_file = tmp_path / "mitre_analytics_test.json"
 
-    with patch("urllib.request.urlopen", return_value=mock_resp):
+    with patch("graft.core.validation.mitre_validator._open_https", return_value=mock_resp):
         payload = update_mitre_taxonomy(
-            source_url="http://example.com/stix.json",
+            source_url="https://example.com/stix.json",
             target_path=target_file,
             analytics_target_path=analytics_file,
         )
@@ -430,6 +435,109 @@ def test_update_mitre_taxonomy(tmp_path: Path) -> None:
     assert analytics_file.is_file()
     saved = json.loads(target_file.read_text(encoding="utf-8"))
     assert "stealth" in saved["tactics"]
+
+
+def test_mitre_updater_rejects_cleartext_http_and_oversized_response(tmp_path: Path) -> None:
+    import io
+    from unittest.mock import patch
+
+    from graft.core.validation.mitre_validator import (
+        resolve_upstream_stix_release,
+        update_mitre_taxonomy,
+    )
+
+    with pytest.raises(ValueError, match="HTTPS"):
+        resolve_upstream_stix_release(index_url="http://example.com/index.json")
+
+    with pytest.raises(ValueError, match="HTTPS"):
+        update_mitre_taxonomy(
+            source_url="http://example.com/stix.json",
+            target_path=tmp_path / "mitre.json",
+        )
+
+    http_index = json.dumps(
+        {
+            "collections": [
+                {
+                    "name": "Enterprise ATT&CK",
+                    "versions": [{"version": "20.0", "url": "http://example.com/stix.json"}],
+                }
+            ]
+        }
+    ).encode("utf-8")
+    with (
+        patch(
+            "graft.core.validation.mitre_validator._open_https", return_value=io.BytesIO(http_index)
+        ),
+        pytest.raises(ValueError, match="HTTPS"),
+    ):
+        resolve_upstream_stix_release(index_url="https://example.com/index.json")
+
+    with (
+        patch("graft.core.validation.mitre_validator._MAX_STIX_RESPONSE_BYTES", 16),
+        patch(
+            "graft.core.validation.mitre_validator._open_https",
+            return_value=io.BytesIO(b"x" * 32),
+        ),
+        pytest.raises(ValueError, match="exceeds maximum"),
+    ):
+        update_mitre_taxonomy(
+            source_url="https://example.com/stix.json",
+            target_path=tmp_path / "mitre.json",
+        )
+
+
+def test_mitre_https_opener_blocks_non_https_schemes_and_redirects(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    import io
+    import urllib.error
+    import urllib.request
+    from http.client import HTTPMessage
+
+    from graft.core.validation.mitre_validator import _build_https_opener
+
+    monkeypatch.setattr(
+        urllib.request,
+        "getproxies",
+        lambda: {
+            "https": "https://proxy.example.com:8443",
+            "http": "http://proxy.example.com:8080",
+        },
+    )
+    opener = _build_https_opener()
+    handlers: list[object] = getattr(opener, "handlers", [])
+    handler_names = {type(h).__name__ for h in handlers}
+    assert "FileHandler" not in handler_names
+    assert "FTPHandler" not in handler_names
+    assert "HTTPHandler" not in handler_names
+    assert "DataHandler" not in handler_names
+    assert "HTTPSHandler" in handler_names
+    assert "ProxyHandler" in handler_names
+    assert "UnknownHandler" in handler_names
+    proxy_handlers = [h for h in handlers if isinstance(h, urllib.request.ProxyHandler)]
+    assert getattr(proxy_handlers[0], "proxies", {}) == {"https": "https://proxy.example.com:8443"}
+
+    monkeypatch.setattr(urllib.request, "getproxies", dict)
+    no_proxy_opener = _build_https_opener()
+
+    for target_opener in (opener, no_proxy_opener):
+        with pytest.raises(urllib.error.URLError):
+            target_opener.open("file:///etc/passwd")
+        with pytest.raises(urllib.error.URLError):
+            target_opener.open("http://example.com/index.json")
+
+    redirect_handlers = [h for h in handlers if isinstance(h, urllib.request.HTTPRedirectHandler)]
+    assert len(redirect_handlers) == 1
+    req = urllib.request.Request("https://example.com/index.json")
+    with pytest.raises(urllib.error.URLError, match="Blocked non-HTTPS redirect"):
+        redirect_handlers[0].redirect_request(
+            req, io.BytesIO(b""), 302, "Found", HTTPMessage(), "http://example.com/stix.json"
+        )
+    with pytest.raises(urllib.error.URLError, match="Blocked non-HTTPS redirect"):
+        redirect_handlers[0].redirect_request(
+            req, io.BytesIO(b""), 302, "Found", HTTPMessage(), "file:///etc/passwd"
+        )
 
 
 def test_resolve_tactic_and_technique_ids(mitre_validator: MitreValidator) -> None:

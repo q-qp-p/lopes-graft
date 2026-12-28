@@ -314,7 +314,7 @@ def test_compiler_verify_rule_maps_remote_line_offset_on_syntax_error() -> None:
             req.full_url, 400, "Bad Request", Message(), io.BytesIO(err_body)
         )
 
-    with patch("urllib.request.urlopen", side_effect=fake_urlopen):
+    with patch.object(GTIClient, "_open", side_effect=fake_urlopen):
         result = compiler.verify_rule(rule)
 
     assert result.success is False
@@ -360,3 +360,14 @@ rule 2026_Brownfield_Rule : phishing tag2 {
     compiler = GTICompilerAdapter(client=None)
     verify_res = compiler.verify_rule(deconstructed)
     assert verify_res.success is True
+
+
+def test_yara_wrapper_parser_avoids_catastrophic_backtracking() -> None:
+    import time
+
+    from graft.engines.gti.compiler import _match_yara_rule_wrapper
+
+    pathological = "rule a {" + (" " * 20000) + "!"
+    start = time.monotonic()
+    assert _match_yara_rule_wrapper(pathological) is None
+    assert (time.monotonic() - start) < 0.5
