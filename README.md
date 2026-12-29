@@ -10,13 +10,13 @@
 </p>
 
 <p align="center">
-  <a href="docs/README.md"><img src="https://img.shields.io/badge/status-active-brightgreen.svg" alt="Status: Active"></a>
-  <a href="LICENSE"><img src="https://img.shields.io/badge/License-Apache_2.0-blue.svg" alt="License: Apache 2.0"></a>
-  <a href="https://www.python.org/"><img src="https://img.shields.io/badge/python-%3E%3D3.13-blue" alt="Python Version"></a>
+  <a href="https://github.com/lopes/graft/actions/workflows/pr-validation.yml"><img src="https://github.com/lopes/graft/actions/workflows/pr-validation.yml/badge.svg" alt="PR Validation"></a>
+  <a href="LICENSE"><img src="https://img.shields.io/badge/License-Apache_2.0-5b8c2a.svg" alt="License: Apache 2.0"></a>
+  <a href="https://www.python.org/"><img src="https://img.shields.io/badge/python-%3E%3D3.13-blue.svg" alt="Python Version"></a>
   <a href="https://github.com/astral-sh/ruff"><img src="https://img.shields.io/badge/code%20style-ruff-000000.svg" alt="Code Style: ruff"></a>
-  <a href="http://mypy-lang.org/"><img src="https://img.shields.io/badge/type_checked-mypy-informational" alt="Type Checked: mypy"></a>
-  <a href="src/graft/engines/secops/docs/README.md"><img src="https://img.shields.io/badge/Google-SecOps-4285F4.svg" alt="Google: SecOps"></a>
-  <a href="src/graft/engines/gti/docs/README.md"><img src="https://img.shields.io/badge/Google-GTI-4285F4.svg" alt="Google: GTI"></a>
+  <a href="https://mypy-lang.org/"><img src="https://img.shields.io/badge/type_checked-mypy-informational.svg" alt="Type Checked: mypy"></a>
+  <a href="src/graft/engines/secops/docs/README.md"><img src="https://img.shields.io/badge/Google-SecOps-5b8c2a.svg" alt="Google: SecOps"></a>
+  <a href="src/graft/engines/gti/docs/README.md"><img src="https://img.shields.io/badge/Google-GTI-5b8c2a.svg" alt="Google: GTI"></a>
 </p>
 
 > [!WARNING]
@@ -45,7 +45,7 @@ Graft acts as the unified trunk:
 Graft follows strict **Hexagonal Architecture (Ports & Adapters)** structured into four decoupled layers:
 
 <p align="center">
-  <img src="assets/architecture-overview.svg" alt="Graft Architecture: CLI, GitOps, Core Hexagonal, and Pluggable Engines" width="780">
+  <img src="assets/architecture-overview.svg" alt="Graft Architecture: CLI, GitOps, Core Hexagonal, and Pluggable Engines" width="820">
 </p>
 
 ---
@@ -322,7 +322,7 @@ graft mitre update --check
 # Generate official MITRE ATT&CK Enterprise Navigator layers (unified or per-engine)
 graft export navigator --out exports/graft_coverage.json
 graft export navigator --engine secops --color "#4285F4" --out exports/secops_coverage.json
-graft export navigator --engine gti --color "#34A853" --out exports/gti_coverage.json
+graft export navigator --engine gti --color "#5b8c2a" --out exports/gti_coverage.json
 
 # Export detection catalog for audits and documentation pipelines
 graft export catalog --format csv --out exports/detection_catalog.csv
@@ -346,11 +346,14 @@ graft export catalog --format json
 
 ---
 
-## Platform Architecture & Governance
+## Governance & Development
 
-Comprehensive documentation tracks for Detection Engineers, Platform Operators, and Core Developers are available in the **[Graft Documentation Hub (docs/README.md)](docs/README.md)**.
+Comprehensive documentation tracks for Detection Engineers, Platform Operators, and Core Developers are available in the **[Graft Documentation Hub (docs/README.md)](docs/README.md)**. Operational directives, strict stdlib-first constraints, coding standards, and agent guidelines are documented in **[AGENTS.md](AGENTS.md)**.
 
-Operational directives, strict stdlib-first constraints, coding standards, and agent guidelines are documented in **[AGENTS.md](AGENTS.md)**.
+- **[Contributing Guide](CONTRIBUTING.md):** Development setup, quality gates, Scoped Commits, and pull request workflow.
+- **[Security Policy](SECURITY.md):** Supported versions and private vulnerability reporting procedures.
+- **[Code of Conduct](CODE_OF_CONDUCT.md):** Community standards and expected behavior.
+- **[Changelog](CHANGELOG.md):** Release history and notable platform updates.
 
 ---
 

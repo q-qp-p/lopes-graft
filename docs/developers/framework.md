@@ -43,9 +43,9 @@ flowchart TD
 
     subgraph DrivenAdapters["Driven Adapters (src/graft/engines/)"]
         direction TB
-        SECOPS["Google SecOps Adapter<br/>• Data Tables Dataset Adapter<br/>• YARA-L Compiler<br/>• Chronicle REST Deployer<br/>• Curated RuleSet Reconciler<br/>• UDM Staging Replay"]
-        SENTINEL["Microsoft Sentinel Adapter<br/>• Watchlists Dataset Adapter<br/>• KQL Compiler<br/>• Azure ARM/REST Deployer"]
-        SPLUNK["Splunk Adapter<br/>• KV/CSV Lookups Adapter<br/>• SPL Compiler<br/>• Saved Searches REST API"]
+        SECOPS["Google SecOps Adapter (Shipped)<br/>• Data Tables Dataset Adapter<br/>• YARA-L 2.0 Compiler<br/>• Chronicle REST Deployer<br/>• Curated RuleSet Reconciler<br/>• UDM Staging Replay"]
+        GTI["Google Threat Intelligence Adapter (Shipped)<br/>• YARA-X Compiler &amp; Probe<br/>• Livehunt &amp; Retrohunt Deployer<br/>• Offline Synthetic &amp; Retrohunt Replay"]
+        FUTURE["Future Adapters (e.g. Sentinel, Splunk)<br/>• Watchlists / KV Lookups Adapter<br/>• KQL / SPL Compiler<br/>• Vendor REST Deployer"]
     end
 
     DrivingAdapters --> REGISTRY
@@ -73,7 +73,7 @@ flowchart TD
    - **Strict Constraint:** Core contains **zero imports** of cloud SDKs, SIEM client libraries, or HTTP clients.
 3. **Driven Adapters (`src/graft/engines/<engine>/`):**
    - Concrete implementations of the port protocols.
-   - Encapsulates all vendor-specific REST API calls, OAuth2 / Workload Identity Federation authentication, query compilation/deconstruction, dataset synchronization, and synthetic replay execution.
+   - Encapsulates all vendor-specific REST API calls, OAuth2 / Workload Identity Federation or API key authentication, query compilation/deconstruction, dataset synchronization, and synthetic replay execution.
    - Lives in isolated, self-contained packages under `src/graft/engines/`.
 
 ---
@@ -90,7 +90,7 @@ To maintain strict architectural boundaries, responsibilities are cleanly divide
 | **MITRE ATT&CK Taxonomy & CTI Intelligence** | Maintains two-tier pre-compiled STIX bundles (`src/graft/data/mitre_attack.json` + lazy-loaded `mitre_analytics.json`), validates tactics/techniques with revocation/deprecation diagnostics (`MitreValidator.validate`), auto-upgrades `revoked-by` techniques (`MitreValidator.reconstruct_mitre_mapping`), and computes 3-state gap analysis and STIX enrichments (`mitre_intelligence.py`). | Injects normalized `TAxxxx` / `Txxxx` metadata into engine-native queries during `render_rule` (if applicable) and calls `MitreValidator().reconstruct_mitre_mapping(raw_tokens)` inside `deconstruct_rule` during `pull` so revoked techniques upgrade automatically. |
 | **Reconciliation Logic** | Computes diffs, evaluates Scoped vs. Full Catalog scopes, and enforces execution order (`Datasets` $\rightarrow$ `Custom Rules` $\rightarrow$ `Managed Content`). | Executes atomic remote API calls (`create_dataset`, `update_dataset`, `create_rule`, `update_rule`, `set_rule_state`, `set_ruleset_deployment`). |
 | **Authentication & HTTP** | Loads root `.env` and `src/graft/engines/*/.env` without overriding process environment variables. | Establishes authenticated sessions (STS/WIF, OAuth2, API tokens) and issues HTTP requests via `urllib.request`. |
-| **Syntax Verification** | Orchestrates file discovery and aggregates compiler results. | Invokes the vendor's syntax validation API (e.g., Chronicle `:verifyRuleText` with local dataset placeholder fallback or Azure API syntax check). |
+| **Syntax Verification** | Orchestrates file discovery and aggregates compiler results. | Invokes the vendor's syntax validation API (e.g., Chronicle `:verifyRuleText` with local dataset placeholder fallback or GTI transient Livehunt YARA-X probe). |
 | **Synthetic Replay** | Parses `tests:` block fixtures and evaluates expected match counts. | Pre-syncs referenced local datasets to staging, transports synthetic events to staging quarantine, and executes detection evaluation. |
 | **Vendor Managed Content** | Validates `managed/index.yaml` against `schemas/managed.schema.json`, computes exclusion/ruleset diffs, and enforces 1-to-1 `managed.id` uniqueness and existence against `index.yaml`. | Defines the engine-specific `managed/index.yaml` structure with a unique `id` per managed rule/ruleset, interacts with vendor curated rules APIs, and implements `has_managed_rule_id`. |
 | **Logging & Diagnostics** | Configures UTC ISO-8601 formatting (`graft.cli`), logs dataset/rule/exclusion CRUD lifecycle (`INFO`), logs failure context (`ERROR`), and emits partial-progress abort summaries (`graft.reconciler`). | Logs HTTP retry backoffs (`WARNING`), multi-step partial mutation warnings (`WARNING`), and low-level API sub-steps (`DEBUG`) under `graft.<engine>.*`; raises exceptions containing HTTP status, vendor status code, method, and endpoint path. |
@@ -321,6 +321,7 @@ In modern SIEM architectures, detection content falls into two fundamentally dis
 ### 2. Strict Optionality via `capabilities`
 
 Graft recognizes that **not all engines support all capabilities**:
+- A CTI hunting engine such as **Google Threat Intelligence (`gti`)** enables `custom_rules`, `syntax_verification`, and `replay_testing` while declaring `datasets: false` and `managed_rules: false`.
 - A traditional log SIEM (e.g., Elasticsearch or Splunk) may only have custom detection queries and no vendor-managed curated rule subscription.
 - A managed detection service or posture manager might only expose curated rule packages and customer exclusions without arbitrary query execution.
 - Some platforms support reusable lookup datasets, custom rules, and vendor-managed curated content simultaneously (e.g., Google SecOps with Data Tables, YARA-L custom rules, and Google Cloud Curated Rule Sets).
@@ -454,7 +455,7 @@ When a GitOps deployment or verification workflow fails in CI or an operator ter
 
 Driven adapters must follow four rules to integrate cleanly with Core's diagnostic pipeline:
 
-- **Namespace:** Initialize module loggers under `logging.getLogger("graft.<engine>.<module>")` (e.g., `graft.secops.client`, `graft.secops.deployer`, `graft.secops.managed`).
+- **Namespace:** Initialize module loggers under `logging.getLogger("graft.<engine>.<module>")` (e.g., `graft.secops.client`, `graft.gti.deployer`, `graft.secops.managed`).
 - **No Duplicate `INFO` CRUD Logs:** Do not log high-level `INFO` messages for rule/exclusion CRUD inside `RuleDeployerPort` or `ManagedEnginePort` methods—`CustomRuleReconciler` and `GitOpsReconciler` already log `INFO` before invoking each port method. Use `logger.debug(...)` inside adapters for sub-step tracing (activated via `graft --verbose`).
 - **Transient Retry Warnings (`WARNING`):** When an HTTP client backs off on transient rate limits or service unavailability (`HTTP 429` or `HTTP 503`), emit a `WARNING` log with the status code, HTTP method, endpoint path, backoff delay, and attempt counter.
 - **Two-Stage Mutation Warnings (`WARNING`):** Many SIEM APIs split rule or exclusion provisioning across two separate HTTP calls (e.g., `POST /rules` followed by `PATCH /rules/{id}/deployment`). If step 1 succeeds on the tenant and step 2 fails, log a `WARNING` stating that the definition was created or updated on the tenant before the deployment state call failed, then re-raise the exception so Core can log the batch abort summary.

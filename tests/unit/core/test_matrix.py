@@ -63,7 +63,7 @@ def test_export_navigator_layer_structure() -> None:
     assert layer["versions"]["navigator"] == "5.2.0"
     assert layer["versions"]["layer"] == "4.5"
     assert layer["selectTechniquesAcrossTactics"] is False
-    assert layer["gradient"]["colors"] == ["#ffffff", "#008744"]
+    assert layer["gradient"]["colors"] == ["#ffffff", "#5b8c2a"]
 
     assert len(layer["techniques"]) == 1
     t0 = layer["techniques"][0]

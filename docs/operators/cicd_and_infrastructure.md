@@ -111,7 +111,7 @@ When a pull request is merged into `main`—or at `00:00` UTC every day (`schedu
 5. **Governance Artifact Generation:**
    ```bash
    mkdir -p exports layers
-   uv run graft export matrix --format navigator --out layers/attack_navigator_layer.json
+   uv run graft export navigator --out layers/attack_navigator_layer.json
    uv run graft export catalog --format markdown --out exports/ruleset_catalog.md
    uv run graft export catalog --format csv --out exports/ruleset_catalog.csv
    ```
@@ -121,22 +121,39 @@ When a pull request is merged into `main`—or at `00:00` UTC every day (`schedu
 
 ## 4. CI/CD Workflow Path Filtering
 
-To optimize runner efficiency and prevent unnecessary cloud API calls on push/PR events, both workflows enforce strict path filtering:
+To optimize runner efficiency and prevent unnecessary cloud API calls, each workflow scopes its path filters to the changes it must validate or deploy:
 
-```yaml
-paths:
-  - "src/**"
-  - "datasets/**"
-  - "rulesets/**"
-  - "tests/**"
-  - "pyproject.toml"
-  - "uv.lock"
-  - ".github/workflows/deploy-production.yml"
-```
+- **`pr-validation.yml` (`pull_request` targeting `main`):**
+  ```yaml
+  paths:
+    - "src/**"
+    - "datasets/**"
+    - "rulesets/**"
+    - "tests/**"
+    - "docs/**"
+    - "AGENTS.md"
+    - ".agents/**"
+    - ".githooks/**"
+    - "pyproject.toml"
+    - "uv.lock"
+    - ".github/dependabot.yml"
+    - ".github/workflows/**"
+  ```
+- **`deploy-production.yml` (`push` to `main`, plus daily `00:00` UTC cron):**
+  ```yaml
+  paths:
+    - "src/**"
+    - "datasets/**"
+    - "rulesets/**"
+    - "tests/**"
+    - "pyproject.toml"
+    - "uv.lock"
+    - ".github/workflows/deploy-production.yml"
+  ```
 
 ### Path Filtering Directives
-- **Triggered:** Any commit modifying core platform code (`src/`), reusable datasets (`datasets/`), detection rules (`rulesets/`), test fixtures (`tests/`), dependencies, or workflow definitions triggers full CI/CD execution.
-- **Skipped:** Commits modifying exclusively documentation (`docs/`, `*.md`) or static visual assets (`assets/`) intentionally skip workflow execution.
+- **PR Validation (`pr-validation.yml`):** Triggers on platform code (`src/`), datasets (`datasets/`), detection rules (`rulesets/`), tests (`tests/`), documentation (`docs/`, `AGENTS.md`), AI skills (`.agents/`), Git hooks (`.githooks/`), dependency locks, and workflow definitions so documentation integrity and anchor checks run automatically on PRs. Commits modifying exclusively files outside these paths (such as `assets/` or top-level `README.md`) skip PR workflow execution.
+- **Production Deployment (`deploy-production.yml`):** Triggers only on runtime code, datasets, rulesets, tests, lockfiles, and `deploy-production.yml` merges to `main` (in addition to the daily `00:00` UTC TTL schedule). Documentation-only (`docs/`, `*.md`), agent-skill (`.agents/`), and static asset (`assets/`) merges intentionally skip production deployments.
 
 ---
 

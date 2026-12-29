@@ -15,13 +15,14 @@ We take the security of Graft and the organizations using it seriously. If you i
 
 ### Reporting Procedure
 
-1. **Email:** Send details of the vulnerability to the repository maintainer (`2897144+lopes@users.noreply.github.com` or via GitHub Private Vulnerability Reporting if enabled).
-2. **Details to Include:**
+1. **GitHub Security Advisories (Preferred):** Submit a confidential report via [GitHub Private Vulnerability Reporting](https://github.com/lopes/graft/security/advisories/new).
+2. **Email Fallback:** If you cannot use GitHub Security Advisories, send details to the repository maintainer (`2897144+lopes@users.noreply.github.com`).
+3. **Details to Include:**
    - Detailed description of the vulnerability and its potential impact.
    - Affected components, files, or CLI commands.
    - Step-by-step reproduction instructions or proof-of-concept (PoC).
    - Any suggested mitigations or patches.
-3. **Response Timeline:**
+4. **Response Timeline:**
    - **Initial Acknowledgement:** Within 48 hours.
    - **Triage & Status Assessment:** Within 7 business days.
    - **Fix & Public Advisory:** Coordinated with the reporter prior to disclosure.

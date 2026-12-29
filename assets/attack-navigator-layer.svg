@@ -1,241 +1,308 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 480" width="100%" height="100%">
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 426" width="100%" height="100%" role="img" aria-labelledby="graft-nav-title">
+  <title id="graft-nav-title">MITRE ATT&amp;CK Enterprise v20.0 Navigator Layer for Graft Google SecOps Coverage (6 Rules, 8 Techniques Mapped)</title>
   <defs>
     <style>
+      .sans { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif; }
+      .mono { font-family: ui-monospace, SFMono-Regular, "SF Mono", Menlo, Consolas, monospace; }
+
       .bg { fill: #0d1117; }
       .bar { fill: #161b22; }
-      .border { stroke: #30363d; stroke-width: 1; fill: none; }
       .tab-active { fill: #21262d; }
-      .text-title { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif; font-size: 13px; font-weight: 600; fill: #c9d1d9; }
-      .text-muted { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif; font-size: 11px; fill: #8b949e; }
-      .text-badge { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif; font-size: 10px; font-weight: 600; fill: #58a6ff; }
-      .col-header { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif; font-size: 11px; font-weight: 600; fill: #f0f6fc; }
-      .cell-text { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif; font-size: 10px; fill: #8b949e; }
-      .cell-text-active { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif; font-size: 10px; font-weight: 600; fill: #ffffff; }
-      .mono { font-family: ui-monospace, SFMono-Regular, "SF Mono", Menlo, Consolas, monospace; }
+      .border { stroke: #30363d; stroke-width: 1; fill: none; }
+
+      .text-title { font-size: 12.5px; font-weight: 600; fill: #e6edf3; }
+      .text-muted { font-size: 10.5px; fill: #8b949e; }
+      .text-badge-moss { font-size: 10px; font-weight: 600; fill: #8ec449; }
+      .text-badge-slate { font-size: 10px; font-weight: 600; fill: #c9d1d9; }
+      .col-header { font-size: 10.8px; font-weight: 600; fill: #f0f6fc; }
+      .cell-id { font-size: 9.8px; font-weight: 600; fill: #8b949e; }
+      .cell-name { font-size: 9.2px; fill: #8b949e; }
+      .cell-id-active { font-size: 9.8px; font-weight: 700; fill: #ffffff; }
+      .cell-name-active { font-size: 9.2px; font-weight: 500; fill: #eef7e3; }
+      .score-pill-text { font-size: 8.5px; font-weight: 700; fill: #ffffff; text-anchor: middle; }
+      .kv-label { font-size: 10px; fill: #8b949e; }
+      .kv-val { font-size: 10.5px; font-weight: 600; fill: #f0f6fc; }
+      .kv-mono { font-size: 10px; fill: #8ec449; }
+      .kv-mono-bright { font-size: 10px; fill: #c9d1d9; }
+      .kv-mono-path { font-size: 8.4px; fill: #8b949e; }
     </style>
-    <linearGradient id="grad-active" x1="0%" y1="0%" x2="100%" y2="100%">
-      <stop offset="0%" stop-color="#195c32" />
-      <stop offset="100%" stop-color="#238636" />
+
+    <clipPath id="window-clip">
+      <rect width="960" height="426" rx="8" />
+    </clipPath>
+
+    <linearGradient id="grad-score-1" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#1f320e" />
+      <stop offset="100%" stop-color="#2c4814" />
     </linearGradient>
-    <filter id="shadow" x="-5%" y="-5%" width="110%" height="115%">
-      <feDropShadow dx="0" dy="4" stdDeviation="6" flood-color="#000000" flood-opacity="0.5" />
+
+    <linearGradient id="grad-score-2" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#3b5e1a" />
+      <stop offset="100%" stop-color="#4b7622" />
+    </linearGradient>
+
+    <filter id="shadow" x="-5%" y="-5%" width="112%" height="118%">
+      <feDropShadow dx="0" dy="5" stdDeviation="7" flood-color="#000000" flood-opacity="0.58" />
     </filter>
   </defs>
 
-  <!-- Main Container -->
-  <rect width="960" height="480" rx="8" class="bg" />
-  <rect width="960" height="480" rx="8" class="border" />
+  <!-- Clipped Window Body (eliminates rx=8 interior notch artifacts on header/footer bars) -->
+  <g clip-path="url(#window-clip)">
+    <!-- Background -->
+    <rect width="960" height="426" class="bg" />
 
-  <!-- Window Header Bar -->
-  <rect width="960" height="40" rx="8" class="bar" />
-  <circle cx="20" cy="20" r="5" fill="#f85149" />
-  <circle cx="36" cy="20" r="5" fill="#e3b341" />
-  <circle cx="52" cy="20" r="5" fill="#2ea043" />
+    <!-- Window Header Bar -->
+    <rect width="960" height="38" class="bar" />
+    <circle cx="20" cy="19" r="5" fill="#f85149" />
+    <circle cx="36" cy="19" r="5" fill="#e3b341" />
+    <circle cx="52" cy="19" r="5" fill="#5b8c2a" />
 
-  <!-- Tab -->
-  <rect x="75" y="8" width="220" height="32" rx="4" class="tab-active" />
-  <text x="90" y="28" class="text-title">MITRE ATT&amp;CK® Navigator</text>
-  <text x="275" y="27" class="text-muted" font-size="12">×</text>
+    <!-- Active Tab -->
+    <path d="M 74 38 L 74 12 Q 74 7 79 7 L 289 7 Q 294 7 294 12 L 294 38 Z" class="tab-active" />
+    <text x="88" y="27" class="sans text-title">MITRE ATT&amp;CK® Navigator</text>
+    <text x="276" y="26" class="sans text-muted" font-size="12">×</text>
 
-  <!-- Secondary Navigation / Controls Bar -->
-  <rect y="40" width="960" height="36" fill="#161b22" />
-  <line x1="0" y1="40" x2="960" y2="40" stroke="#30363d" stroke-width="1" />
-  <line x1="0" y1="76" x2="960" y2="76" stroke="#30363d" stroke-width="1" />
+    <!-- Controls / Metadata Bar -->
+    <rect y="38" width="960" height="36" class="bar" />
+    <line x1="0" y1="38" x2="960" y2="38" stroke="#30363d" stroke-width="1" />
+    <line x1="0" y1="74" x2="960" y2="74" stroke="#30363d" stroke-width="1" />
 
-  <!-- Layer Metadata Badges -->
-  <rect x="16" y="48" width="180" height="20" rx="10" fill="#21262d" />
-  <text x="26" y="62" class="text-title" font-size="11">Graft Coverage (secops)</text>
+    <!-- Layer Metadata Pills -->
+    <rect x="20" y="46" width="186" height="20" rx="10" fill="#21262d" stroke="#30363d" stroke-width="1" />
+    <text x="113" y="59.5" class="sans text-badge-slate" text-anchor="middle">Graft Coverage (secops)</text>
 
-  <rect x="204" y="48" width="130" height="20" rx="10" fill="#388bfd1a" stroke="#388bfd66" stroke-width="1" />
-  <text x="214" y="62" class="text-badge">Enterprise v19.2</text>
+    <rect x="214" y="46" width="114" height="20" rx="10" fill="#21262d" stroke="#5b8c2a66" stroke-width="1" />
+    <text x="271" y="59.5" class="sans text-badge-slate" text-anchor="middle">Enterprise v20.0</text>
 
-  <rect x="342" y="48" width="135" height="20" rx="10" fill="#23863626" stroke="#23863688" stroke-width="1" />
-  <text x="352" y="62" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif" font-size="10px" font-weight="600" fill="#3fb950">4 Techniques Mapped</text>
+    <rect x="336" y="46" width="164" height="20" rx="10" fill="#5b8c2a26" stroke="#5b8c2a88" stroke-width="1" />
+    <text x="418" y="59.5" class="sans text-badge-moss" text-anchor="middle">6 Rules · 8 Techniques</text>
 
-  <!-- Gradient Legend Indicator -->
-  <text x="680" y="62" class="text-muted">Coverage Score:</text>
-  <rect x="770" y="52" width="14" height="12" rx="2" fill="#21262d" stroke="#30363d" />
-  <text x="790" y="62" class="text-muted">0</text>
-  <rect x="810" y="52" width="14" height="12" rx="2" fill="url(#grad-active)" stroke="#3fb950" />
-  <text x="830" y="62" class="text-muted">1.0</text>
+    <!-- Gradient Score Legend (flush-aligned to right margin x=940) -->
+    <text x="746" y="60" class="sans text-muted">Coverage Score:</text>
+    <rect x="834" y="50" width="14" height="12" rx="2" fill="#161b22" stroke="#30363d" />
+    <text x="853" y="60" class="sans text-muted">0</text>
+    <rect x="870" y="50" width="14" height="12" rx="2" fill="url(#grad-score-1)" stroke="#8ec449" />
+    <text x="889" y="60" class="sans text-muted">1</text>
+    <rect x="906" y="50" width="14" height="12" rx="2" fill="url(#grad-score-2)" stroke="#8ec449" />
+    <text x="925" y="60" class="sans text-muted">2+</text>
 
-  <!-- Matrix Header Columns -->
-  <!-- Column 1: Initial Access -->
-  <rect x="16" y="88" width="145" height="28" rx="3" fill="#21262d" stroke="#30363d" />
-  <text x="24" y="106" class="col-header">Initial Access</text>
+    <!-- ==================== MATRIX HEADER COLUMNS (6 Covered ATT&CK v20.0 Tactics) ==================== -->
+    <!-- Col 1: Reconnaissance (x=20..165) -->
+    <rect x="20" y="86" width="145" height="28" rx="3" fill="#21262d" stroke="#30363d" />
+    <text x="28" y="104" class="sans col-header">Reconnaissance</text>
 
-  <!-- Column 2: Execution -->
-  <rect x="171" y="88" width="145" height="28" rx="3" fill="#21262d" stroke="#30363d" />
-  <text x="179" y="106" class="col-header">Execution</text>
+    <!-- Col 2: Initial Access (x=175..320) -->
+    <rect x="175" y="86" width="145" height="28" rx="3" fill="#21262d" stroke="#30363d" />
+    <text x="183" y="104" class="sans col-header">Initial Access</text>
 
-  <!-- Column 3: Persistence -->
-  <rect x="326" y="88" width="145" height="28" rx="3" fill="#21262d" stroke="#30363d" />
-  <text x="334" y="106" class="col-header">Persistence</text>
+    <!-- Col 3: Persistence (x=330..475) -->
+    <rect x="330" y="86" width="145" height="28" rx="3" fill="#21262d" stroke="#30363d" />
+    <text x="338" y="104" class="sans col-header">Persistence</text>
 
-  <!-- Column 4: Privilege Escalation -->
-  <rect x="481" y="88" width="145" height="28" rx="3" fill="#21262d" stroke="#30363d" />
-  <text x="489" y="106" class="col-header">Privilege Escalation</text>
+    <!-- Col 4: Defense Impairment (x=485..630) -->
+    <rect x="485" y="86" width="145" height="28" rx="3" fill="#21262d" stroke="#30363d" />
+    <text x="493" y="104" class="sans col-header">Defense Impairment</text>
 
-  <!-- Column 5: Defense Evasion -->
-  <rect x="636" y="88" width="145" height="28" rx="3" fill="#21262d" stroke="#30363d" />
-  <text x="644" y="106" class="col-header">Defense Evasion</text>
+    <!-- Col 5: Discovery (x=640..785) -->
+    <rect x="640" y="86" width="145" height="28" rx="3" fill="#21262d" stroke="#30363d" />
+    <text x="648" y="104" class="sans col-header">Discovery</text>
 
-  <!-- Column 6: Credential Access -->
-  <rect x="791" y="88" width="153" height="28" rx="3" fill="#21262d" stroke="#30363d" />
-  <text x="799" y="106" class="col-header">Credential Access</text>
+    <!-- Col 6: Command & Control (x=795..940) -->
+    <rect x="795" y="86" width="145" height="28" rx="3" fill="#21262d" stroke="#30363d" />
+    <text x="803" y="104" class="sans col-header">Command &amp; Control</text>
 
-  <!-- Matrix Grid Rows -->
-  <!-- Row 1 -->
-  <!-- T1078.004 Cloud Accounts (COVERED) -->
-  <g>
-    <rect x="16" y="122" width="145" height="42" rx="3" fill="url(#grad-active)" stroke="#3fb950" stroke-width="1.5" />
-    <text x="24" y="138" class="cell-text-active">T1078.004</text>
-    <text x="24" y="152" class="cell-text-active" font-size="9.5">Cloud Accounts</text>
+    <!-- ==================== ROW 1 (y=120..162) — 6 ACTIVE CELLS ==================== -->
+    <!-- Col 1: T1595.001 Scanning IP Blocks (Score 2) -->
+    <rect x="20" y="120" width="145" height="42" rx="3" fill="url(#grad-score-2)" stroke="#8ec449" stroke-width="1.5" />
+    <text x="28" y="136" class="sans cell-id-active">T1595.001</text>
+    <rect x="139" y="126" width="18" height="13" rx="6.5" fill="#121c0a99" stroke="#8ec44988" stroke-width="0.8" />
+    <text x="148" y="135.5" class="mono score-pill-text">2</text>
+    <text x="28" y="151" class="sans cell-name-active">Scanning IP Blocks</text>
+
+    <!-- Col 2: T1078.004 Cloud Accounts (Score 1, SELECTED) -->
+    <rect x="175" y="120" width="145" height="42" rx="3" fill="url(#grad-score-1)" stroke="#b8e97c" stroke-width="2" />
+    <text x="183" y="136" class="sans cell-id-active">T1078.004</text>
+    <rect x="294" y="126" width="18" height="13" rx="6.5" fill="#121c0a99" stroke="#b8e97c88" stroke-width="0.8" />
+    <text x="303" y="135.5" class="mono score-pill-text">1</text>
+    <text x="183" y="151" class="sans cell-name-active">Cloud Accounts</text>
+
+    <!-- Col 3: T1098.001 Additional Cloud Credentials (Score 1) -->
+    <rect x="330" y="120" width="145" height="42" rx="3" fill="url(#grad-score-1)" stroke="#8ec449" stroke-width="1.4" />
+    <text x="338" y="136" class="sans cell-id-active">T1098.001</text>
+    <rect x="449" y="126" width="18" height="13" rx="6.5" fill="#121c0a99" stroke="#8ec44988" stroke-width="0.8" />
+    <text x="458" y="135.5" class="mono score-pill-text">1</text>
+    <text x="338" y="151" class="sans cell-name-active">Additional Cloud Creds</text>
+
+    <!-- Col 4: T1685 Disable or Modify Tools (Score 1) -->
+    <rect x="485" y="120" width="145" height="42" rx="3" fill="url(#grad-score-1)" stroke="#8ec449" stroke-width="1.4" />
+    <text x="493" y="136" class="sans cell-id-active">T1685</text>
+    <rect x="604" y="126" width="18" height="13" rx="6.5" fill="#121c0a99" stroke="#8ec44988" stroke-width="0.8" />
+    <text x="613" y="135.5" class="mono score-pill-text">1</text>
+    <text x="493" y="151" class="sans cell-name-active">Disable or Modify Tools</text>
+
+    <!-- Col 5: T1018 Remote System Discovery (Score 1) -->
+    <rect x="640" y="120" width="145" height="42" rx="3" fill="url(#grad-score-1)" stroke="#8ec449" stroke-width="1.4" />
+    <text x="648" y="136" class="sans cell-id-active">T1018</text>
+    <rect x="759" y="126" width="18" height="13" rx="6.5" fill="#121c0a99" stroke="#8ec44988" stroke-width="0.8" />
+    <text x="768" y="135.5" class="mono score-pill-text">1</text>
+    <text x="648" y="151" class="sans cell-name-active">Remote System Discovery</text>
+
+    <!-- Col 6: T1071.001 Web Protocols (Score 1, Managed Silent) -->
+    <rect x="795" y="120" width="145" height="42" rx="3" fill="url(#grad-score-1)" stroke="#8ec449" stroke-width="1.4" />
+    <text x="803" y="136" class="sans cell-id-active">T1071.001</text>
+    <rect x="914" y="126" width="18" height="13" rx="6.5" fill="#121c0a99" stroke="#8ec44988" stroke-width="0.8" />
+    <text x="923" y="135.5" class="mono score-pill-text">1</text>
+    <text x="803" y="151" class="sans cell-name-active">Web Protocols</text>
+
+    <!-- ==================== ROW 2 (y=168..210) — 2 ACTIVE + 4 INACTIVE ==================== -->
+    <rect x="20" y="168" width="145" height="42" rx="3" fill="#161b22" stroke="#21262d" />
+    <text x="28" y="184" class="sans cell-id">T1592</text>
+    <text x="28" y="199" class="sans cell-name">Gather Victim Host Info</text>
+
+    <!-- Col 2: T1566.002 Spearphishing Link (Score 1) -->
+    <rect x="175" y="168" width="145" height="42" rx="3" fill="url(#grad-score-1)" stroke="#8ec449" stroke-width="1.4" />
+    <text x="183" y="184" class="sans cell-id-active">T1566.002</text>
+    <rect x="294" y="174" width="18" height="13" rx="6.5" fill="#121c0a99" stroke="#8ec44988" stroke-width="0.8" />
+    <text x="303" y="183.5" class="mono score-pill-text">1</text>
+    <text x="183" y="199" class="sans cell-name-active">Spearphishing Link</text>
+
+    <rect x="330" y="168" width="145" height="42" rx="3" fill="#161b22" stroke="#21262d" />
+    <text x="338" y="184" class="sans cell-id">T1136</text>
+    <text x="338" y="199" class="sans cell-name">Create Account</text>
+
+    <rect x="485" y="168" width="145" height="42" rx="3" fill="#161b22" stroke="#21262d" />
+    <text x="493" y="184" class="sans cell-id">T1562</text>
+    <text x="493" y="199" class="sans cell-name">Impair Defenses</text>
+
+    <!-- Col 5: T1046 Network Service Discovery (Score 1) -->
+    <rect x="640" y="168" width="145" height="42" rx="3" fill="url(#grad-score-1)" stroke="#8ec449" stroke-width="1.4" />
+    <text x="648" y="184" class="sans cell-id-active">T1046</text>
+    <rect x="759" y="174" width="18" height="13" rx="6.5" fill="#121c0a99" stroke="#8ec44988" stroke-width="0.8" />
+    <text x="768" y="183.5" class="mono score-pill-text">1</text>
+    <text x="648" y="199" class="sans cell-name-active">Network Service Discovery</text>
+
+    <rect x="795" y="168" width="145" height="42" rx="3" fill="#161b22" stroke="#21262d" />
+    <text x="803" y="184" class="sans cell-id">T1105</text>
+    <text x="803" y="199" class="sans cell-name">Ingress Tool Transfer</text>
+
+    <!-- ==================== ROW 3 (y=216..258) — INACTIVE CONTEXT ==================== -->
+    <rect x="20" y="216" width="145" height="42" rx="3" fill="#161b22" stroke="#21262d" />
+    <text x="28" y="232" class="sans cell-id">T1590</text>
+    <text x="28" y="247" class="sans cell-name">Gather Victim Network Info</text>
+
+    <rect x="175" y="216" width="145" height="42" rx="3" fill="#161b22" stroke="#21262d" />
+    <text x="183" y="232" class="sans cell-id">T1190</text>
+    <text x="183" y="247" class="sans cell-name">Exploit Public-Facing App</text>
+
+    <rect x="330" y="216" width="145" height="42" rx="3" fill="#161b22" stroke="#21262d" />
+    <text x="338" y="232" class="sans cell-id">T1547</text>
+    <text x="338" y="247" class="sans cell-name">Boot/Logon Autostart</text>
+
+    <rect x="485" y="216" width="145" height="42" rx="3" fill="#161b22" stroke="#21262d" />
+    <text x="493" y="232" class="sans cell-id">T1070</text>
+    <text x="493" y="247" class="sans cell-name">Indicator Removal</text>
+
+    <rect x="640" y="216" width="145" height="42" rx="3" fill="#161b22" stroke="#21262d" />
+    <text x="648" y="232" class="sans cell-id">T1087</text>
+    <text x="648" y="247" class="sans cell-name">Account Discovery</text>
+
+    <rect x="795" y="216" width="145" height="42" rx="3" fill="#161b22" stroke="#21262d" />
+    <text x="803" y="232" class="sans cell-id">T1095</text>
+    <text x="803" y="247" class="sans cell-name">Non-Application Layer</text>
+
+    <!-- ==================== ROW 4 (y=264..306) — INACTIVE CONTEXT ==================== -->
+    <rect x="20" y="264" width="145" height="42" rx="3" fill="#161b22" stroke="#21262d" />
+    <text x="28" y="280" class="sans cell-id">T1596</text>
+    <text x="28" y="295" class="sans cell-name">Search Open Tech DBs</text>
+
+    <rect x="175" y="264" width="145" height="42" rx="3" fill="#161b22" stroke="#21262d" />
+    <text x="183" y="280" class="sans cell-id">T1133</text>
+    <text x="183" y="295" class="sans cell-name">External Remote Services</text>
+
+    <rect x="330" y="264" width="145" height="42" rx="3" fill="#161b22" stroke="#21262d" />
+    <text x="338" y="280" class="sans cell-id">T1053</text>
+    <text x="338" y="295" class="sans cell-name">Scheduled Task/Job</text>
+
+    <rect x="485" y="264" width="145" height="42" rx="3" fill="#161b22" stroke="#21262d" />
+    <text x="493" y="280" class="sans cell-id">T1578</text>
+    <text x="493" y="295" class="sans cell-name">Modify Cloud Compute</text>
+
+    <rect x="640" y="264" width="145" height="42" rx="3" fill="#161b22" stroke="#21262d" />
+    <text x="648" y="280" class="sans cell-id">T1580</text>
+    <text x="648" y="295" class="sans cell-name">Cloud Infra Discovery</text>
+
+    <rect x="795" y="264" width="145" height="42" rx="3" fill="#161b22" stroke="#21262d" />
+    <text x="803" y="280" class="sans cell-id">T1572</text>
+    <text x="803" y="295" class="sans cell-name">Protocol Tunneling</text>
+
+    <!-- ==================== ROW 5 (y=312..354) — INACTIVE CONTEXT ==================== -->
+    <rect x="20" y="312" width="145" height="42" rx="3" fill="#161b22" stroke="#21262d" />
+    <text x="28" y="328" class="sans cell-id">T1598</text>
+    <text x="28" y="343" class="sans cell-name">Phishing for Information</text>
+
+    <rect x="175" y="312" width="145" height="42" rx="3" fill="#161b22" stroke="#21262d" />
+    <text x="183" y="328" class="sans cell-id">T1199</text>
+    <text x="183" y="343" class="sans cell-name">Trusted Relationship</text>
+
+    <rect x="330" y="312" width="145" height="42" rx="3" fill="#161b22" stroke="#21262d" />
+    <text x="338" y="328" class="sans cell-id">T1098</text>
+    <text x="338" y="343" class="sans cell-name">Account Manipulation</text>
+
+    <rect x="485" y="312" width="145" height="42" rx="3" fill="#161b22" stroke="#21262d" />
+    <text x="493" y="328" class="sans cell-id">T1599</text>
+    <text x="493" y="343" class="sans cell-name">Network Boundary Bridging</text>
+
+    <rect x="640" y="312" width="145" height="42" rx="3" fill="#161b22" stroke="#21262d" />
+    <text x="648" y="328" class="sans cell-id">T1526</text>
+    <text x="648" y="343" class="sans cell-name">Cloud Service Discovery</text>
+
+    <rect x="795" y="312" width="145" height="42" rx="3" fill="#161b22" stroke="#21262d" />
+    <text x="803" y="328" class="sans cell-id">T1573</text>
+    <text x="803" y="343" class="sans cell-name">Encrypted Channel</text>
+
+    <!-- ==================== INSPECTOR POPOVER (Positioned strictly over inactive Rows 3-5, Cols 3-5) ==================== -->
+    <g filter="url(#shadow)">
+      <!-- Clean orthogonal connector routed straight down empty gutter between Col 2 and Col 3 -->
+      <path d="M 320 148 L 325 148 L 325 262 L 336 262" fill="none" stroke="#8ec449" stroke-width="1.5" stroke-dasharray="3 3" />
+      <circle cx="320" cy="148" r="3" fill="#b8e97c" />
+
+      <!-- Popover Container (aligned cleanly across Cols 3-5: x=336..785) -->
+      <rect x="336" y="218" width="449" height="156" rx="6" fill="#161b22" stroke="#8ec449" stroke-width="1.5" />
+
+      <!-- Header Strip (clipped cleanly via top rounded path) -->
+      <path d="M 336 224 Q 336 218 342 218 L 779 218 Q 785 218 785 224 L 785 248 L 336 248 Z" fill="#21262d" />
+      <line x1="336" y1="248" x2="785" y2="248" stroke="#30363d" stroke-width="1" />
+      <text x="350" y="237" class="sans text-title">Technique Details: T1078.004</text>
+      <rect x="716" y="224" width="56" height="18" rx="4" fill="#5b8c2a33" stroke="#8ec449" stroke-width="1" />
+      <text x="744" y="236.5" class="sans text-badge-moss" text-anchor="middle">Score: 1</text>
+
+      <!-- Popover Key-Value Rows -->
+      <text x="350" y="266" class="sans kv-label">Technique:</text>
+      <text x="416" y="266" class="sans kv-val">Cloud Accounts</text>
+
+      <text x="350" y="284" class="sans kv-label">Rule Name:</text>
+      <text x="416" y="284" class="mono kv-mono">gcp_storage_bucket_public_access_granted</text>
+
+      <text x="350" y="302" class="sans kv-label">Engine:</text>
+      <text x="416" y="302" class="mono kv-mono-bright">secops (Google SecOps · YARA-L 2.0)</text>
+
+      <text x="350" y="320" class="sans kv-label">Deployment:</text>
+      <text x="416" y="320" class="mono kv-mono">enabled (live alerting)</text>
+
+      <text x="350" y="338" class="sans kv-label">Runbook:</text>
+      <text x="416" y="338" class="sans kv-val">Documented (Context · Triage · Response)</text>
+
+      <text x="350" y="356" class="sans kv-label">Source:</text>
+      <text x="416" y="356" class="mono kv-mono-path">rulesets/secops/custom/gcp_storage_bucket_public_access_granted.yaml</text>
+    </g>
+
+    <!-- ==================== FOOTER BAR ==================== -->
+    <rect y="388" width="960" height="38" class="bar" />
+    <line x1="0" y1="388" x2="960" y2="388" stroke="#30363d" stroke-width="1" />
+    <text x="20" y="411" class="mono text-muted">$ graft export navigator --engine secops --out exports/secops_coverage.json</text>
+    <text x="940" y="411" class="sans text-muted" text-anchor="end">MITRE ATT&amp;CK® Enterprise v20.0</text>
   </g>
 
-  <!-- Inactive cells -->
-  <rect x="171" y="122" width="145" height="42" rx="3" fill="#161b22" stroke="#21262d" />
-  <text x="179" y="138" class="cell-text">T1059</text>
-  <text x="179" y="152" class="cell-text" font-size="9.5">Command &amp; Scripting</text>
-
-  <!-- T1098.001 Additional Cloud Credentials (COVERED) -->
-  <g>
-    <rect x="326" y="122" width="145" height="42" rx="3" fill="url(#grad-active)" stroke="#3fb950" stroke-width="1.5" />
-    <text x="334" y="138" class="cell-text-active">T1098.001</text>
-    <text x="334" y="152" class="cell-text-active" font-size="9.5">Additional Cloud Creds</text>
-  </g>
-
-  <rect x="481" y="122" width="145" height="42" rx="3" fill="#161b22" stroke="#21262d" />
-  <text x="489" y="138" class="cell-text">T1548</text>
-  <text x="489" y="152" class="cell-text" font-size="9.5">Abuse Elevation Control</text>
-
-  <!-- T1685 Disable or Modify Tools (COVERED) -->
-  <g>
-    <rect x="636" y="122" width="145" height="42" rx="3" fill="url(#grad-active)" stroke="#3fb950" stroke-width="1.5" />
-    <text x="644" y="138" class="cell-text-active">T1685</text>
-    <text x="644" y="152" class="cell-text-active" font-size="9.5">Disable/Modify Tools</text>
-  </g>
-
-  <rect x="791" y="122" width="153" height="42" rx="3" fill="#161b22" stroke="#21262d" />
-  <text x="799" y="138" class="cell-text">T1110</text>
-  <text x="799" y="152" class="cell-text" font-size="9.5">Brute Force</text>
-
-  <!-- Row 2 -->
-  <!-- T1566.002 Spearphishing Link (COVERED) -->
-  <g>
-    <rect x="16" y="170" width="145" height="42" rx="3" fill="url(#grad-active)" stroke="#3fb950" stroke-width="1.5" />
-    <text x="24" y="186" class="cell-text-active">T1566.002</text>
-    <text x="24" y="200" class="cell-text-active" font-size="9.5">Spearphishing Link</text>
-  </g>
-
-  <rect x="171" y="170" width="145" height="42" rx="3" fill="#161b22" stroke="#21262d" />
-  <text x="179" y="186" class="cell-text">T1204</text>
-  <text x="179" y="200" class="cell-text" font-size="9.5">User Execution</text>
-
-  <rect x="326" y="170" width="145" height="42" rx="3" fill="#161b22" stroke="#21262d" />
-  <text x="334" y="186" class="cell-text">T1136</text>
-  <text x="334" y="200" class="cell-text" font-size="9.5">Create Account</text>
-
-  <rect x="481" y="170" width="145" height="42" rx="3" fill="#161b22" stroke="#21262d" />
-  <text x="489" y="186" class="cell-text">T1068</text>
-  <text x="489" y="200" class="cell-text" font-size="9.5">Exploitation Priv Esc</text>
-
-  <rect x="636" y="170" width="145" height="42" rx="3" fill="#161b22" stroke="#21262d" />
-  <text x="644" y="186" class="cell-text">T1070</text>
-  <text x="644" y="200" class="cell-text" font-size="9.5">Indicator Removal</text>
-
-  <rect x="791" y="170" width="153" height="42" rx="3" fill="#161b22" stroke="#21262d" />
-  <text x="799" y="186" class="cell-text">T1555</text>
-  <text x="799" y="200" class="cell-text" font-size="9.5">Credentials from Stores</text>
-
-  <!-- Row 3 -->
-  <rect x="16" y="218" width="145" height="42" rx="3" fill="#161b22" stroke="#21262d" />
-  <text x="24" y="234" class="cell-text">T1190</text>
-  <text x="24" y="248" class="cell-text" font-size="9.5">Exploit Public-Facing App</text>
-
-  <rect x="171" y="218" width="145" height="42" rx="3" fill="#161b22" stroke="#21262d" />
-  <text x="179" y="234" class="cell-text">T1047</text>
-  <text x="179" y="248" class="cell-text" font-size="9.5">WMI Execution</text>
-
-  <rect x="326" y="218" width="145" height="42" rx="3" fill="#161b22" stroke="#21262d" />
-  <text x="334" y="234" class="cell-text">T1547</text>
-  <text x="334" y="248" class="cell-text" font-size="9.5">Boot/Logon Autostart</text>
-
-  <rect x="481" y="218" width="145" height="42" rx="3" fill="#161b22" stroke="#21262d" />
-  <text x="489" y="234" class="cell-text">T1543</text>
-  <text x="489" y="248" class="cell-text" font-size="9.5">Create/Modify System Proc</text>
-
-  <rect x="636" y="218" width="145" height="42" rx="3" fill="#161b22" stroke="#21262d" />
-  <text x="644" y="234" class="cell-text">T1036</text>
-  <text x="644" y="248" class="cell-text" font-size="9.5">Masquerading</text>
-
-  <rect x="791" y="218" width="153" height="42" rx="3" fill="#161b22" stroke="#21262d" />
-  <text x="799" y="234" class="cell-text">T1003</text>
-  <text x="799" y="248" class="cell-text" font-size="9.5">OS Credential Dumping</text>
-
-  <!-- Row 4 -->
-  <rect x="16" y="266" width="145" height="42" rx="3" fill="#161b22" stroke="#21262d" />
-  <text x="24" y="282" class="cell-text">T1133</text>
-  <text x="24" y="296" class="cell-text" font-size="9.5">External Remote Services</text>
-
-  <rect x="171" y="266" width="145" height="42" rx="3" fill="#161b22" stroke="#21262d" />
-  <text x="179" y="282" class="cell-text">T1569</text>
-  <text x="179" y="296" class="cell-text" font-size="9.5">System Services</text>
-
-  <rect x="326" y="266" width="145" height="42" rx="3" fill="#161b22" stroke="#21262d" />
-  <text x="334" y="282" class="cell-text">T1053</text>
-  <text x="334" y="296" class="cell-text" font-size="9.5">Scheduled Task/Job</text>
-
-  <rect x="481" y="266" width="145" height="42" rx="3" fill="#161b22" stroke="#21262d" />
-  <text x="489" y="282" class="cell-text">T1055</text>
-  <text x="489" y="296" class="cell-text" font-size="9.5">Process Injection</text>
-
-  <rect x="636" y="266" width="145" height="42" rx="3" fill="#161b22" stroke="#21262d" />
-  <text x="644" y="282" class="cell-text">T1562</text>
-  <text x="644" y="296" class="cell-text" font-size="9.5">Impair Defenses</text>
-
-  <rect x="791" y="266" width="153" height="42" rx="3" fill="#161b22" stroke="#21262d" />
-  <text x="799" y="282" class="cell-text">T1558</text>
-  <text x="799" y="296" class="cell-text" font-size="9.5">Steal/Forge Kerberos</text>
-
-  <!-- Interactive Inspector Card (Anchored to T1078.004) -->
-  <g filter="url(#shadow)">
-    <!-- Connector line -->
-    <path d="M 161 143 L 210 143" stroke="#58a6ff" stroke-width="1.5" stroke-dasharray="3 3" />
-    <circle cx="161" cy="143" r="3" fill="#58a6ff" />
-
-    <!-- Popover Card -->
-    <rect x="210" y="112" width="370" height="175" rx="6" fill="#161b22" stroke="#58a6ff" stroke-width="1.5" />
-
-    <!-- Card Header -->
-    <rect x="210" y="112" width="370" height="32" rx="6" fill="#21262d" />
-    <text x="224" y="132" class="text-title" font-size="12">Technique Details: T1078.004</text>
-    <rect x="510" y="119" width="56" height="18" rx="4" fill="#23863633" stroke="#238636" stroke-width="1" />
-    <text x="519" y="132" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif" font-size="10px" font-weight="600" fill="#3fb950">Score: 1.0</text>
-
-    <!-- Card Body -->
-    <text x="224" y="160" class="text-muted">Technique:</text>
-    <text x="290" y="160" class="col-header">Cloud Accounts</text>
-
-    <text x="224" y="180" class="text-muted">Rule Name:</text>
-    <text x="290" y="180" class="mono" font-size="11" fill="#79c0ff">gcp_storage_iam_public_access_granted</text>
-
-    <text x="224" y="200" class="text-muted">Engine:</text>
-    <text x="290" y="200" class="mono" font-size="11" fill="#c9d1d9">secops (Google SecOps / YARA-L 2.0)</text>
-
-    <text x="224" y="220" class="text-muted">Deployment:</text>
-    <text x="290" y="220" class="mono" font-size="11" fill="#56d364">enabled (live alerting)</text>
-
-    <text x="224" y="240" class="text-muted">Runbook:</text>
-    <text x="290" y="240" class="col-header" fill="#f0f6fc">Documented (Investigation &amp; Triage Steps)</text>
-
-    <text x="224" y="260" class="text-muted">Source Path:</text>
-    <text x="290" y="260" class="mono" font-size="10" fill="#8b949e">rulesets/secops/custom/..._access_granted.yaml</text>
-  </g>
-
-  <!-- Footer Information Bar -->
-  <line x1="0" y1="440" x2="960" y2="440" stroke="#30363d" stroke-width="1" />
-  <rect y="440" width="960" height="40" rx="8" class="bar" />
-  <text x="20" y="465" class="mono" font-size="11" fill="#8b949e">$ graft export matrix --format navigator --engine secops --out exports/secops_coverage.json</text>
-  <text x="760" y="465" class="text-muted" font-size="11">MITRE ATT&amp;CK® Matrix v19.2</text>
+  <!-- Crisp Outer Border Rendered Last -->
+  <rect x="0.5" y="0.5" width="959" height="425" rx="8" class="border" />
 </svg>

@@ -527,7 +527,7 @@ sequenceDiagram
    - When flipped to `enabled: true` and applied, Graft submits `POST /api/v3/intelligence/retrohunt_jobs`.
    - When subsequently updated or flipped back to `enabled: false`, Graft **never calls `DELETE` or `/abort`** on existing Retrohunt jobs, preserving all historical scan match results in GTI.
 3. **Catalog Health Resolution (`enabled` | `silent` | `disabled`):**
-   - In `graft export catalog` and `graft export matrix`, [`resolve_gti_deployment_status`](../compiler.py) classifies a GTI rule as:
+   - In `graft export catalog` and `graft export navigator`, [`resolve_gti_deployment_status`](../compiler.py) classifies a GTI rule as:
      - `disabled` when `deployment.enabled` is `false`.
      - `enabled` when `deployment.enabled` is `true` and notification emails are configured (either in `deployment.notification_emails` or `GRAFT_GTI_NOTIFICATION_EMAILS`).
      - `silent` when `deployment.enabled` is `true` with no notification emails configured (matches are recorded silently in the GTI UI / IOC Stream without sending email alerts).

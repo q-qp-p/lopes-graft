@@ -132,7 +132,9 @@ def test_deploy_production_workflow_structure() -> None:
             assert step.get("with", {}).get("enable-cache") is False, (
                 "deploy-production.yml must disable setup-uv caching to prevent cache poisoning"
             )
-    assert any("graft export matrix" in r for r in step_runs), "Must export threat matrix layer"
+    assert any("graft export navigator" in r for r in step_runs), (
+        "Must export threat matrix layer using canonical 'graft export navigator'"
+    )
     assert any("graft export catalog" in r for r in step_runs), "Must export catalog"
     assert any(u.startswith("actions/upload-artifact@") for u in step_uses), (
         "Must upload release artifacts with actions/upload-artifact"

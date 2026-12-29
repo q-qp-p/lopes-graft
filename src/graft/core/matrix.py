@@ -236,7 +236,7 @@ def calculate_mitre_coverage(
 def export_navigator_layer(
     report: MatrixCoverageReport,
     layer_name: str = "Graft Detection Coverage",
-    color: str = "#008744",
+    color: str = "#5b8c2a",
     attack_version: str | None = None,
     *,
     platform: str | None = None,

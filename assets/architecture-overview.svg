@@ -1,92 +1,164 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 780 330" width="100%" height="100%">
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 820 364" width="100%" height="100%" role="img" aria-labelledby="graft-arch-title">
+  <title id="graft-arch-title">graft Hexagonal Detection-as-Code Architecture, Multi-Track GitOps Reconciler, and Pluggable Security Engines</title>
   <defs>
     <style>
-      .bg-cli { fill: #1f6feb; stroke: #388bfd; stroke-width: 1.5; }
-      .bg-gitops { fill: #6e40c9; stroke: #8957e5; stroke-width: 1.5; }
-      .bg-core { fill: #161b22; stroke: #d29922; stroke-width: 1.5; }
-      .bg-engines-container { fill: #0d1117; stroke: #30363d; stroke-width: 1; }
-      .bg-secops { fill: #1b4728; stroke: #3fb950; stroke-width: 1.5; }
-      .bg-plug { fill: #161b22; stroke: #388bfd88; stroke-width: 1.2; }
-      
-      .text-header { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif; font-size: 13px; font-weight: 600; fill: #ffffff; text-anchor: middle; }
-      .text-sub { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif; font-size: 10.5px; fill: #e6edf3; text-anchor: middle; }
-      .text-core-title { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif; font-size: 13px; font-weight: 600; fill: #f0883e; text-anchor: middle; }
-      .text-core-sub { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif; font-size: 10.5px; fill: #c9d1d9; text-anchor: middle; }
-      
-      .card-title { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif; font-size: 12.5px; font-weight: 600; text-anchor: middle; }
-      .card-sub { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif; font-size: 10px; fill: #8b949e; text-anchor: middle; }
-      .card-badge { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif; font-size: 9.5px; font-weight: 600; text-anchor: middle; }
-      
-      .arrow { stroke: #58a6ff; stroke-width: 1.5; fill: none; }
-      .arrow-head { fill: #58a6ff; }
-      .flow-label { font-family: ui-monospace, SFMono-Regular, "SF Mono", Menlo, monospace; font-size: 9.5px; fill: #8b949e; }
-      .bypass-line { stroke: #58a6ff88; stroke-width: 1.2; stroke-dasharray: 4 3; fill: none; }
+      .sans { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif; }
+      .mono { font-family: ui-monospace, SFMono-Regular, "SF Mono", Menlo, monospace; }
+
+      .zone-label { font-size: 10px; font-weight: 600; letter-spacing: 0.06em; fill: #8b949e; }
+      .title { font-size: 12.5px; font-weight: 600; fill: #e6edf3; }
+      .title-accent { font-size: 14px; font-weight: 600; fill: #ffffff; }
+      .tile-title { font-size: 11.5px; font-weight: 600; fill: #8ec449; text-anchor: middle; }
+      .tile-sub { font-size: 9px; fill: #b5c99e; text-anchor: middle; }
+      .sub { font-size: 9.5px; fill: #8b949e; }
+      .sub-mono { font-size: 8.5px; fill: #8b949e; }
+      .sub-bright { font-size: 8.8px; fill: #c9d1d9; }
+      .badge-text { font-size: 8.8px; font-weight: 600; fill: #8ec449; text-anchor: middle; }
+      .flow-read { font-size: 9.3px; fill: #8ec449; text-anchor: middle; }
+      .flow-sub { font-size: 8.5px; fill: #8b949e; text-anchor: middle; }
+      .flow-write { font-size: 8.5px; fill: #d29922; text-anchor: middle; }
+
+      .card { fill: #161b22; stroke: #30363d; stroke-width: 1; }
+      .card-opt { fill: #161b22; stroke: #d2992288; stroke-width: 1; }
+      .subcard { fill: #0d1117; stroke: #30363d; stroke-width: 1; }
+      .core-box { fill: #121c0a; stroke: #5b8c2a; stroke-width: 1.5; }
+      .core-tile { fill: #1a290f; stroke: #5b8c2a88; stroke-width: 1; }
+      .badge-bg { fill: #5b8c2a26; stroke: #5b8c2a88; stroke-width: 1; }
+
+      .arrow-read { stroke: #8ec449; stroke-width: 1.5; fill: none; }
+      .arrow-write { stroke: #d29922; stroke-width: 1.3; stroke-dasharray: 4 3; fill: none; }
+      .arrow-muted { stroke: #8b949e; stroke-width: 1.2; fill: none; }
     </style>
-    <marker id="arrow" viewBox="0 0 10 10" refX="5" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
-      <path d="M 0 0 L 10 5 L 0 10 z" class="arrow-head" />
+    <marker id="ah-moss" viewBox="0 0 10 10" refX="7" refY="5" markerWidth="6" markerHeight="6" orient="auto">
+      <path d="M 0 1 L 9 5 L 0 9 z" fill="#8ec449" />
+    </marker>
+    <marker id="ah-amber" viewBox="0 0 10 10" refX="7" refY="5" markerWidth="6" markerHeight="6" orient="auto">
+      <path d="M 0 1 L 9 5 L 0 9 z" fill="#d29922" />
+    </marker>
+    <marker id="ah-muted" viewBox="0 0 10 10" refX="7" refY="5" markerWidth="5" markerHeight="5" orient="auto">
+      <path d="M 0 1 L 9 5 L 0 9 z" fill="#8b949e" />
     </marker>
   </defs>
 
-  <!-- Background Canvas -->
-  <rect width="780" height="330" rx="8" fill="#0d1117" stroke="#30363d" stroke-width="1" />
+  <!-- Outer Dark Card -->
+  <rect width="820" height="364" rx="8" fill="#0d1117" stroke="#30363d" stroke-width="1" />
 
-  <!-- Local Bypass Flow (Left Side) -->
-  <path d="M 120 34 C 40 34, 40 162, 110 162" class="bypass-line" marker-end="url(#arrow)" />
-  <text x="32" y="102" class="flow-label">local dry-run</text>
+  <!-- ==================== ZONE 1: AUTHORING & GITOPS ==================== -->
+  <rect x="20" y="20" width="186" height="324" rx="7" class="card" />
+  <text x="34" y="42" class="sans zone-label">AUTHORING &amp; GITOPS</text>
 
-  <!-- Layer 1: CLI Layer -->
-  <rect x="110" y="14" width="560" height="40" rx="6" class="bg-cli" />
-  <text x="390" y="31" class="text-header">1. Unified CLI (graft)</text>
-  <text x="390" y="46" class="text-sub">Rule Authoring · Taxonomy Linting · Local Diff Previews · Visibility Exports</text>
+  <!-- Unified CLI Box -->
+  <rect x="34" y="55" width="158" height="74" rx="5" class="subcard" />
+  <text x="46" y="73" class="sans title">Unified CLI (graft)</text>
+  <text x="46" y="90" class="mono sub-bright">lint · verify · test</text>
+  <text x="46" y="105" class="sans sub">MITRE ATT&amp;CK v20.0 tools</text>
+  <text x="46" y="119" class="sans sub">Scaffolding &amp; brownfield pull</text>
 
-  <!-- Flow 1 -> 2 -->
-  <line x1="390" y1="54" x2="390" y2="70" class="arrow" marker-end="url(#arrow)" />
-  <text x="402" y="65" class="flow-label">git commit / PR</text>
+  <!-- CLI -> Git arrow -->
+  <line x1="113" y1="129" x2="113" y2="147" class="arrow-muted" marker-end="url(#ah-muted)" />
+  <text x="122" y="142" class="mono sub-mono">git PR</text>
 
-  <!-- Layer 2: GitOps & CI/CD Pipelines -->
-  <rect x="110" y="72" width="560" height="40" rx="6" class="bg-gitops" />
-  <text x="390" y="89" class="text-header">2. GitOps &amp; CI/CD Pipelines (GitHub Actions / Cloud Build)</text>
-  <text x="390" y="104" class="text-sub">Authoritative Git Source of Truth · Pre-Merge Dry-Runs · Continuous Convergence</text>
+  <!-- Git Repo Box -->
+  <rect x="34" y="151" width="158" height="82" rx="5" class="subcard" />
+  <text x="46" y="169" class="sans title">Git Source of Truth</text>
+  <text x="46" y="186" class="mono sub-bright">5-block YAML envelopes</text>
+  <text x="46" y="201" class="mono sub-mono">datasets/*.yaml (TTL)</text>
+  <text x="46" y="216" class="mono sub-mono">rulesets/&lt;eng&gt;/custom|mgd</text>
 
-  <!-- Flow 2 -> 3 -->
-  <line x1="390" y1="112" x2="390" y2="128" class="arrow" marker-end="url(#arrow)" />
-  <text x="402" y="123" class="flow-label">orchestrates</text>
+  <!-- CI/CD Box -->
+  <rect x="34" y="245" width="158" height="65" rx="5" class="subcard" />
+  <text x="46" y="263" class="sans title">CI/CD Pipelines</text>
+  <text x="46" y="280" class="mono sub-bright">GH Actions · Cloud Build</text>
+  <text x="46" y="295" class="sans sub">5-gate PR check · daily sync</text>
 
-  <!-- Layer 3: Core & Hexagonal Ports Layer -->
-  <rect x="110" y="130" width="560" height="46" rx="6" class="bg-core" />
-  <text x="390" y="149" class="text-core-title">3. Graft Core (Hexagonal Architecture &amp; Port Protocols)</text>
-  <text x="390" y="165" class="text-core-sub">5-Block Envelope Models · Schema &amp; ATT&amp;CK Matrix Validation · Dual-Track Reconciler</text>
+  <text x="113" y="331" class="sans sub" text-anchor="middle">Declarative GitOps state</text>
 
-  <!-- Flow 3 -> 4 (Three Ports Down) -->
-  <line x1="200" y1="176" x2="200" y2="194" class="arrow" marker-end="url(#arrow)" />
-  <line x1="390" y1="176" x2="390" y2="194" class="arrow" marker-end="url(#arrow)" />
-  <line x1="580" y1="176" x2="580" y2="194" class="arrow" marker-end="url(#arrow)" />
+  <!-- ==================== BOUNDARY ARROWS (GITOPS <-> CORE) ==================== -->
+  <!-- Read-only local dry-run & PR verification -->
+  <line x1="206" y1="138" x2="302" y2="138" class="arrow-read" marker-end="url(#ah-moss)" />
+  <text x="255" y="128" class="mono flow-read">local dry-run</text>
+  <text x="255" y="152" class="mono flow-sub">verify · plan</text>
 
-  <!-- Layer 4: Pluggable Security Engines Container -->
-  <rect x="40" y="196" width="700" height="118" rx="8" class="bg-engines-container" />
-  <text x="390" y="213" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif" font-size="11px" font-weight="600" fill="#8b949e" text-anchor="middle">4. Pluggable Security Engines (src/graft/engines/)</text>
+  <!-- Mutating GitOps apply -->
+  <line x1="206" y1="234" x2="302" y2="234" class="arrow-write" marker-end="url(#ah-amber)" />
+  <text x="255" y="224" class="mono flow-write">GitOps apply</text>
+  <text x="255" y="248" class="mono flow-write">PR · --all</text>
 
-  <!-- Card 1: Google SecOps (Chronicle) - Active -->
-  <rect x="56" y="222" width="212" height="80" rx="6" class="bg-secops" />
-  <text x="162" y="244" class="card-title" fill="#3fb950">Google SecOps</text>
-  <text x="162" y="260" class="card-sub">Chronicle SIEM · YARA-L 2.0</text>
-  <text x="162" y="274" class="card-sub">Data Tables · Curated Rulesets</text>
-  <rect x="96" y="282" width="132" height="14" rx="3" fill="#238636" />
-  <text x="162" y="293" class="card-badge" fill="#ffffff">Active Production Engine</text>
+  <!-- ==================== ZONE 2: GRAFT CORE (HEXAGONAL) ==================== -->
+  <rect x="306" y="20" width="228" height="324" rx="7" class="core-box" />
+  <text x="322" y="44" class="sans title-accent">graft</text>
+  <rect x="386" y="30" width="132" height="18" rx="4" class="badge-bg" />
+  <text x="452" y="42" class="mono badge-text">Hexagonal · Python</text>
 
-  <!-- Card 2: Google Threat Intelligence (GTI) - Active -->
-  <rect x="284" y="222" width="212" height="80" rx="6" class="bg-secops" />
-  <text x="390" y="244" class="card-title" fill="#3fb950">Google Threat Intelligence</text>
-  <text x="390" y="260" class="card-sub">VirusTotal v3 · Native YARA-X</text>
-  <text x="390" y="274" class="card-sub">Livehunt Rulesets · Retrohunt Jobs</text>
-  <rect x="324" y="282" width="132" height="14" rx="3" fill="#238636" />
-  <text x="390" y="293" class="card-badge" fill="#ffffff">Active Production Engine</text>
+  <!-- Envelope & Protocols Top Tile -->
+  <rect x="322" y="62" width="196" height="58" rx="5" class="core-tile" />
+  <text x="420" y="81" class="sans tile-title">Envelope Models &amp; Ports</text>
+  <text x="420" y="96" class="sans tile-sub">metadata · logic · deploy · runbook</text>
+  <text x="420" y="110" class="sans tile-sub">5 stdlib typing.Protocol ports</text>
 
-  <!-- Card 3: Wiz - Extensible -->
-  <rect x="512" y="222" width="212" height="80" rx="6" class="bg-plug" />
-  <text x="618" y="244" class="card-title" fill="#58a6ff">Wiz (Cloud Detection)</text>
-  <text x="618" y="260" class="card-sub">Cloud Posture &amp; Vulnerabilities</text>
-  <text x="618" y="274" class="card-sub">Configuration &amp; Threat Rules</text>
-  <rect x="552" y="282" width="132" height="14" rx="3" fill="#388bfd1a" stroke="#388bfd44" stroke-width="1" />
-  <text x="618" y="293" class="card-badge" fill="#58a6ff">Pluggable Engine Port</text>
+  <!-- Downward connectors into 2x2 engine grid -->
+  <line x1="369" y1="120" x2="369" y2="138" class="arrow-read" marker-end="url(#ah-moss)" />
+  <line x1="471" y1="120" x2="471" y2="138" class="arrow-read" marker-end="url(#ah-moss)" />
+
+  <!-- 2x2 Core Capabilities -->
+  <rect x="322" y="142" width="93" height="68" rx="5" class="core-tile" />
+  <text x="368.5" y="165" class="sans tile-title">Validate</text>
+  <text x="368.5" y="182" class="sans tile-sub">Draft 2020-12</text>
+  <text x="368.5" y="196" class="sans tile-sub">Dataset Refs</text>
+
+  <rect x="425" y="142" width="93" height="68" rx="5" class="core-tile" />
+  <text x="471.5" y="165" class="sans tile-title">Reconcile</text>
+  <text x="471.5" y="182" class="sans tile-sub">Multi-Track</text>
+  <text x="471.5" y="196" class="sans tile-sub">Data · Cust · Mgd</text>
+
+  <rect x="322" y="222" width="93" height="68" rx="5" class="core-tile" />
+  <text x="368.5" y="245" class="sans tile-title">ATT&amp;CK v20</text>
+  <text x="368.5" y="262" class="sans tile-sub">Coverage · Gaps</text>
+  <text x="368.5" y="276" class="sans tile-sub">Navigator JSON</text>
+
+  <rect x="425" y="222" width="93" height="68" rx="5" class="core-tile" />
+  <text x="471.5" y="245" class="sans tile-title">Verify/Test</text>
+  <text x="471.5" y="262" class="sans tile-sub">Remote Syntax</text>
+  <text x="471.5" y="276" class="sans tile-sub">Synthetic Replay</text>
+
+  <text x="420" y="328" class="sans sub" text-anchor="middle">stdlib core · zero cloud SDKs</text>
+
+  <!-- ==================== OUTPUT ARROWS (CORE -> ENGINES) ==================== -->
+  <!-- Top: Google SecOps -->
+  <path d="M 534 114 L 562 114 L 562 70 L 594 70" class="arrow-read" marker-end="url(#ah-moss)" />
+  <text x="564" y="61" class="mono flow-sub">REST API</text>
+
+  <!-- Middle: Google Threat Intelligence -->
+  <line x1="534" y1="182" x2="594" y2="182" class="arrow-read" marker-end="url(#ah-moss)" />
+  <text x="564" y="173" class="mono flow-sub">VT v3 API</text>
+
+  <!-- Bottom: Extensible Engine Port -->
+  <path d="M 534 250 L 562 250 L 562 294 L 594 294" class="arrow-write" marker-end="url(#ah-amber)" />
+  <text x="564" y="309" class="mono flow-write">Protocol</text>
+  <text x="564" y="320" class="mono flow-sub">pluggable</text>
+
+  <!-- ==================== ZONE 3: PLUGGABLE SECURITY ENGINES ==================== -->
+  <!-- Engine 1: Google SecOps -->
+  <rect x="598" y="20" width="202" height="100" rx="7" class="card" />
+  <text x="612" y="39" class="sans zone-label">GOOGLE SECOPS (ACTIVE)</text>
+  <text x="612" y="58" class="mono sub-bright">Chronicle SIEM · YARA-L 2.0</text>
+  <text x="612" y="74" class="sans sub">Data Tables · Curated Rulesets</text>
+  <text x="612" y="89" class="sans sub">Server verify · Synthetic replay</text>
+  <text x="612" y="105" class="mono sub-mono">src/graft/engines/secops/</text>
+
+  <!-- Engine 2: Google Threat Intelligence -->
+  <rect x="598" y="132" width="202" height="100" rx="7" class="card" />
+  <text x="612" y="151" class="sans zone-label">GOOGLE THREAT INTEL (ACTIVE)</text>
+  <text x="612" y="170" class="mono sub-bright">VirusTotal v3 · Native YARA-X</text>
+  <text x="612" y="186" class="sans sub">Livehunt Rulesets · 1:1 Tags</text>
+  <text x="612" y="201" class="sans sub">Retrohunt jobs (owner:self)</text>
+  <text x="612" y="216" class="mono sub-mono">src/graft/engines/gti/</text>
+
+  <!-- Engine 3: Extensible Ports -->
+  <rect x="598" y="244" width="202" height="100" rx="7" class="card-opt" />
+  <text x="612" y="263" class="sans zone-label">PLUGGABLE ENGINE PORT</text>
+  <text x="612" y="282" class="mono sub-bright">graft new engine &lt;name&gt;</text>
+  <text x="612" y="298" class="sans sub">Wiz · Cloud SCC · Sentinel · EDR</text>
+  <text x="612" y="313" class="sans sub">Self-contained adapter &amp; schema</text>
+  <text x="612" y="328" class="sans sub">Zero core refactoring required</text>
 </svg>

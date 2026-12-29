@@ -17,6 +17,7 @@ This cookbook provides practical, copy-pasteable recipes for everyday detection 
 9. [Recipe 9: Generating MITRE ATT&CK Matrices & Catalogs](#recipe-9-generating-mitre-attck-matrices--catalogs)
 10. [Recipe 10: Registering & Mapping a Vendor-Managed Rule](#recipe-10-registering--mapping-a-vendor-managed-rule)
 11. [Recipe 11: Creating, Expiring & Retiring Reusable Datasets (`datasets/<name>.yaml`)](#recipe-11-creating-expiring--retiring-reusable-datasets-datasetsnameyaml)
+12. [Recipe 12: Authoring, Testing & Deploying Google Threat Intelligence (`gti`) Livehunt & Retrohunt Rules](#recipe-12-authoring-testing--deploying-google-threat-intelligence-gti-livehunt--retrohunt-rules)
 
 ---
 
@@ -280,7 +281,7 @@ graft mitre gaps --platform IaaS --top 10
 # Inspect a technique, Detection Strategy (DETxxxx), Analytic (ANxxxx), or Threat Group (Gxxxx)
 graft mitre inspect T1098.001 --analytics --platform IaaS
 
-# Generate official MITRE ATT&CK Navigator v4.5 JSON layer (default greenish gradient: #008744)
+# Generate official MITRE ATT&CK Navigator v4.5 JSON layer (default moss/olive gradient: #5b8c2a)
 graft export navigator --out exports/enterprise_coverage.json
 
 # Generate engine-scoped Navigator layer with a custom gradient color (matrix/mitre aliases supported)
@@ -297,10 +298,10 @@ For detailed background and methodology, see Joe Lopes's foundational guide:
 Rather than hardcoding engine-to-color mappings, Graft empowers operators to select distinct gradient colors via `--color`:
 ```bash
 # Export Google SecOps layer (e.g. blue)
-graft export matrix --format navigator --engine secops --color "#4285F4" --out exports/secops.json
+graft export navigator --engine secops --color "#4285F4" --out exports/secops.json
 
-# Export Google Threat Intelligence layer (e.g. green)
-graft export matrix --format navigator --engine gti --color "#008744" --out exports/gti.json
+# Export Google Threat Intelligence layer (e.g. moss/olive)
+graft export navigator --engine gti --color "#5b8c2a" --out exports/gti.json
 ```
 
 Each generated layer scopes techniques to tactic shortnames (e.g. `initial-access`, `defense-impairment`) and sets `selectTechniquesAcrossTactics: false`. This ensures technique scores and annotations remain locked to their relevant tactic column without bleeding across unrelated columns.
@@ -362,7 +363,7 @@ Every catalog export (`table`, `csv`, `json`, `markdown`) normalizes to 15 objec
 ## Recipe 10: Registering & Mapping a Vendor-Managed Rule
 
 ### Objective
-Optionally register an enabled vendor-managed rule or ruleset from `rulesets/<engine>/managed/index.yaml` so its MITRE ATT&CK coverage, accountable owners, and SOC triage runbook appear in `graft export matrix` and `graft export catalog`.
+Optionally register an enabled vendor-managed rule or ruleset from `rulesets/<engine>/managed/index.yaml` so its MITRE ATT&CK coverage, accountable owners, and SOC triage runbook appear in `graft export navigator` and `graft export catalog`.
 
 ### Step 1: Find the Managed Rule ID in `index.yaml`
 Open [`rulesets/secops/managed/index.yaml`](../../rulesets/secops/managed/index.yaml) and copy the unique `id` of the curated ruleset you want to map (for example, `433faf9e-4d51-f284-c35b-009528ecff05` for `"GCTI Active Breach Network Indicators"`).
@@ -415,7 +416,7 @@ graft lint
 
 # View the registered managed rule alongside custom rules (rule_type: managed)
 graft export catalog
-graft export matrix --format table
+graft export navigator --format table
 ```
 
 ---

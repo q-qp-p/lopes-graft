@@ -589,7 +589,7 @@ def execute_export(
     rules_dir: str = "rulesets",
     datasets_dir: str = "datasets",
     engine: str | None = None,
-    color: str = "#008744",
+    color: str = "#5b8c2a",
     platform: str | None = None,
     group: str | None = None,
     data_component: str | None = None,

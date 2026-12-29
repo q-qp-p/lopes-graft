@@ -77,7 +77,7 @@ Actionable documentation embedded directly alongside detection logic.
 Synthetic replay test fixtures for automated validation.
 
 > [!NOTE]
-> **Experimental Capability:** Synthetic replay tests in rule envelopes are an experimental capability. While schema-validated and parsed by Graft core models, dynamic cloud replay execution requires dedicated staging instances and is subject to SIEM API availability.
+> **Engine-Specific Replay Execution:** All `tests` blocks are schema-validated by `graft lint`. For **Google Threat Intelligence (`gti`)**, offline synthetic YARA-X unit tests execute deterministically in memory with zero credentials and run automatically in CI **Gate 5b** (`graft gti test`) on every PR. For **Google SecOps (`secops`)**, dynamic UDM replay execution (`graft secops test`) runs in a quarantined staging tenant and requires dedicated staging credentials (see [Synthetic Replay Testing](replay_testing.md)).
 
 - `id` *(string, required)*: Unique test vector identifier (`^[a-z0-9_]+$`).
 - `description` *(string, required)*: Objective of this test case.
@@ -365,6 +365,12 @@ graft --json lint
 ```text
 [PASS] datasets/known_scanner_ips.yaml
 [PASS] datasets/security_assessment_ips.yaml
+[PASS] rulesets/gti/custom/lh_americas_financial_malware_family_uploaded.yaml
+[PASS] rulesets/gti/custom/lh_corporate_analytics_tracker_cloned.yaml
+[PASS] rulesets/gti/custom/lh_corporate_favicon_visual_phishing_hosted.yaml
+[PASS] rulesets/gti/custom/lh_payment_card_bin_leak_uploaded.yaml
+[PASS] rulesets/gti/custom/lh_rogue_ssl_certificate_brand_impersonated.yaml
+[PASS] rulesets/gti/custom/rh_corporate_secret_key_leak_swept.yaml
 [PASS] rulesets/secops/custom/gcp_service_account_key_created.yaml
 [PASS] rulesets/secops/custom/gcp_storage_bucket_public_access_granted.yaml
 [PASS] rulesets/secops/custom/multiple_hosts_scanned.yaml
@@ -373,7 +379,7 @@ graft --json lint
 [PASS] rulesets/secops/managed/gcti_breach_network_indicator_matched.yaml
 [PASS] rulesets/secops/managed/index.yaml
 
-Lint complete: 9 passed, 0 failed out of 9 files.
+Lint complete: 15 passed, 0 failed out of 15 files.
 ```
 
 When schema constraints or invalid MITRE tactics/techniques are detected:
@@ -382,7 +388,7 @@ When schema constraints or invalid MITRE tactics/techniques are detected:
   - Schema Error: 'run_frequency' is a required property in 'deployment'
   - MITRE Error: Unknown technique 'T9999.001' under tactic 'initial-access'
 
-Lint complete: 8 passed, 1 failed out of 9 files.
+Lint complete: 14 passed, 1 failed out of 15 files.
 ```
 
 ### Optional: Git Pre-Commit Hook
@@ -405,7 +411,7 @@ git config --unset core.hooksPath
 
 Security operations teams frequently rely on vendor-managed detections (such as Google Cloud Curated Rule Sets) as an active part of their threat coverage. While `rulesets/<engine>/managed/index.yaml` tracks the engine-specific deployment posture (`PRECISE` vs `BROAD`, `enabled`, `alerting`) and exclusions (`findingsRefinements`), vendor APIs do not store your team's operational ownership, custom SOC triage playbooks, or organization-specific MITRE ATT&CK mappings.
 
-To include vendor-managed rules in MITRE ATT&CK Navigator heatmaps (`graft export matrix`) and governance catalogs (`graft export catalog`), analysts can **optionally register** any managed rule or ruleset from `index.yaml` as a standalone YAML file under `rulesets/<engine>/managed/<rule_name>.yaml`.
+To include vendor-managed rules in MITRE ATT&CK Navigator heatmaps (`graft export navigator`) and governance catalogs (`graft export catalog`), analysts can **optionally register** any managed rule or ruleset from `index.yaml` as a standalone YAML file under `rulesets/<engine>/managed/<rule_name>.yaml`.
 
 ### 1. The 4-Block Registered Managed Rule Envelope (`base_managed.schema.json`)
 

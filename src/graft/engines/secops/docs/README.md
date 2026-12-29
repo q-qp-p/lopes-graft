@@ -441,7 +441,7 @@ exclusions:
 
 ### Optional Registration of Curated Rule Sets (`rulesets/secops/managed/<rule_name>.yaml`)
 
-To include an enabled Curated Rule Set in MITRE ATT&CK Navigator heatmaps (`graft export matrix`) and governance catalogs (`graft export catalog`), copy its `id` UUID from `rulesets/secops/managed/index.yaml` and scaffold a 4-block registered managed rule envelope:
+To include an enabled Curated Rule Set in MITRE ATT&CK Navigator heatmaps (`graft export navigator`) and governance catalogs (`graft export catalog`), copy its `id` UUID from `rulesets/secops/managed/index.yaml` and scaffold a 4-block registered managed rule envelope:
 
 ```bash
 graft secops new gcti_breach_network_indicator_matched --managed 433faf9e-4d51-f284-c35b-009528ecff05

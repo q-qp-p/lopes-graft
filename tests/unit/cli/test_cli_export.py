@@ -118,7 +118,7 @@ def test_export_matrix_navigator_json_stdout(
     assert tuple(int(p) for p in str(data["versions"]["attack"]).split(".")) >= (19, 2)
     assert data["versions"]["navigator"] == "5.2.0"
     assert data["versions"]["layer"] == "4.5"
-    assert data["gradient"]["colors"] == ["#ffffff", "#008744"]
+    assert data["gradient"]["colors"] == ["#ffffff", "#5b8c2a"]
     tech_ids = [t["techniqueID"] for t in data["techniques"]]
     assert "T1566.002" in tech_ids
 

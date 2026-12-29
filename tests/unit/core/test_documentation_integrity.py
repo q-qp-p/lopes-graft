@@ -1,5 +1,6 @@
 import re
 from pathlib import Path
+from urllib.parse import unquote
 
 import yaml
 
@@ -23,6 +24,49 @@ EXCLUDED_DIRS = {
 
 MARKDOWN_LINK_RE = re.compile(r"\[[^\]]+\]\(([^)]+)\)")
 FENCED_BLOCK_RE = re.compile(r"```.*?```", re.DOTALL)
+HEADING_RE = re.compile(r"^(#{1,6})\s+(.+?)\s*$", re.MULTILINE)
+INLINE_CODE_SPLIT_RE = re.compile(r"(`[^`]+`)")
+HTML_ANCHOR_RE = re.compile(r"""<a\s+[^>]*(?:id|name)=["']([^"']+)["']""", re.IGNORECASE)
+HTML_TAG_RE = re.compile(r"</?[a-zA-Z][^>]*>")
+
+
+def _github_heading_slug(heading: str) -> str:
+    cleaned_heading = re.sub(r"\s+#+$", "", heading).strip()
+    parts = INLINE_CODE_SPLIT_RE.split(cleaned_heading)
+    rendered: list[str] = []
+    for part in parts:
+        if part.startswith("`") and part.endswith("`") and len(part) >= 2:
+            rendered.append(part[1:-1])
+        else:
+            segment = re.sub(r"\[([^\]]+)\]\([^)]+\)", r"\1", part)
+            segment = HTML_TAG_RE.sub("", segment)
+            segment = re.sub(r"\*{1,3}|~{2}", "", segment)
+            segment = re.sub(r"(?<!\w)_{1,2}(?=\w)|(?<=\w)_{1,2}(?!\w)", "", segment)
+            rendered.append(segment)
+
+    text = "".join(rendered).strip().lower()
+    slug_chars = [ch for ch in text if ch.isalnum() or ch in (" ", "-", "_")]
+    return "".join(slug_chars).replace(" ", "-")
+
+
+def _extract_markdown_anchors(md_path: Path) -> set[str]:
+    raw_content = md_path.read_text(encoding="utf-8")
+    stripped_content = FENCED_BLOCK_RE.sub("", raw_content)
+    slug_counts: dict[str, int] = {}
+    anchors: set[str] = set()
+
+    for match in HEADING_RE.finditer(stripped_content):
+        base = _github_heading_slug(match.group(2))
+        if not base:
+            continue
+        count = slug_counts.get(base, 0)
+        slug_counts[base] = count + 1
+        anchors.add(base if count == 0 else f"{base}-{count}")
+
+    for match in HTML_ANCHOR_RE.finditer(stripped_content):
+        anchors.add(match.group(1))
+
+    return anchors
 
 
 def _tracked_files() -> list[Path]:
@@ -60,9 +104,30 @@ def test_no_workstation_paths_or_corporate_identifiers_in_tracked_files() -> Non
     assert not violations, "Sensitive or local path leaks detected:\n" + "\n".join(violations)
 
 
+def test_github_heading_slug_rules() -> None:
+    assert (
+        _github_heading_slug("2. Account Provisioning & Permissions Setup (Step-by-Step)")
+        == "2-account-provisioning--permissions-setup-step-by-step"
+    )
+    assert (
+        _github_heading_slug("Recipe 11: Creating & Retiring Datasets (`datasets/<name>.yaml`)")
+        == "recipe-11-creating--retiring-datasets-datasetsnameyaml"
+    )
+    assert (
+        _github_heading_slug("Overview of `foo_bar` and _italic_ baz_qux")
+        == "overview-of-foo_bar-and-italic-baz_qux"
+    )
+
+
 def test_markdown_relative_links_resolve() -> None:
     broken_links: list[str] = []
     md_files = [p for p in _tracked_files() if p.suffix == ".md" and p.is_file()]
+    anchor_cache: dict[Path, set[str]] = {}
+
+    def _get_anchors(target_md: Path) -> set[str]:
+        if target_md not in anchor_cache:
+            anchor_cache[target_md] = _extract_markdown_anchors(target_md)
+        return anchor_cache[target_md]
 
     for md_path in md_files:
         raw_content = md_path.read_text(encoding="utf-8")
@@ -70,16 +135,27 @@ def test_markdown_relative_links_resolve() -> None:
 
         for match in MARKDOWN_LINK_RE.finditer(stripped_content):
             target = match.group(1).strip()
-            if not target or target.startswith(("#", "http://", "https://", "mailto:", "file://")):
+            if not target or target.startswith(("http://", "https://", "mailto:", "file://")):
                 continue
 
-            rel_path_str = target.split("#", 1)[0]
+            rel_path_str, has_fragment, raw_fragment = target.partition("#")
             if not rel_path_str:
-                continue
+                resolved = md_path.resolve()
+            else:
+                resolved = (md_path.parent / rel_path_str).resolve()
+                if not resolved.exists():
+                    broken_links.append(f"{md_path}: broken relative link '{target}'")
+                    continue
 
-            resolved = (md_path.parent / rel_path_str).resolve()
-            if not resolved.exists():
-                broken_links.append(f"{md_path}: broken relative link '{target}'")
+            fragment = unquote(raw_fragment)
+            if (
+                has_fragment
+                and fragment
+                and resolved.is_file()
+                and resolved.suffix == ".md"
+                and fragment not in _get_anchors(resolved)
+            ):
+                broken_links.append(f"{md_path}: broken anchor '{target}'")
 
     assert not broken_links, "Broken Markdown relative links:\n" + "\n".join(broken_links)
 

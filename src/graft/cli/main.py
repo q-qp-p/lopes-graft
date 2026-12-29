@@ -244,8 +244,8 @@ def build_parser() -> argparse.ArgumentParser:
     export_p.add_argument("--engine", help="Filter export to a specific engine (e.g. secops)")
     export_p.add_argument(
         "--color",
-        default="#008744",
-        help="Hex color for Navigator layer gradient stop (default: #008744)",
+        default="#5b8c2a",
+        help="Hex color for Navigator layer gradient stop (default: #5b8c2a)",
     )
     export_p.add_argument("--platform", help="Filter export by MITRE platform")
     export_p.add_argument("--group", help="Filter export by MITRE Threat Group ID or alias")
@@ -406,7 +406,7 @@ def main(argv: Sequence[str] | None = None) -> int:
                 rules_dir=getattr(args, "rules_dir", "rulesets"),
                 datasets_dir=getattr(args, "datasets_dir", "datasets"),
                 engine=getattr(args, "engine", None),
-                color=getattr(args, "color", "#008744"),
+                color=getattr(args, "color", "#5b8c2a"),
                 platform=getattr(args, "platform", None),
                 group=getattr(args, "group", None),
                 data_component=getattr(args, "data_component", None),

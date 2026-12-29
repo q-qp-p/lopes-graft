@@ -26,6 +26,9 @@ cd graft
 
 # Sync development environment
 uv sync
+
+# Optional: Enable the repository pre-commit hook (runs offline quality gates before commit)
+git config core.hooksPath .githooks
 ```
 
 ---
@@ -61,9 +64,10 @@ Graft enforces [Scoped Commits](https://scopedcommits.com/):
 <scope>: <description>
 ```
 
-- **Scope:** Lowercase component or subsystem (e.g., `secops`, `core`, `cli`, `rules`, `docs`, `ci`). For multi-area changes, use comma-separated scopes (`core,cli: ...`); for repo-wide changes, use `treewide`.
+- **Scope:** Lowercase component or subsystem (e.g., `secops`, `gti`, `core`, `cli`, `rules`, `docs`, `ci`). For multi-area changes, use comma-separated scopes (`core,cli: ...`); for repo-wide changes, use `treewide`.
 - **Description:** One-sentence imperative summary starting with a lowercase letter, without a trailing period.
 - **Banned prefixes:** Generic prefixes like `feat:`, `fix:`, `chore:`, `update:` are prohibited.
+- **Signed Commits:** Cryptographically sign commits with SSH or GPG (`git config commit.gpgsign true`) so commits appear `Verified` on GitHub.
 
 ### Examples:
 - `secops: implement chronicle v1alpha client and verifyRuleText compiler adapter`

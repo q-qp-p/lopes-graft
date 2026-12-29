@@ -9,7 +9,7 @@
 
 ## 1. Overview & Developer Responsibilities
 
-The **Core Developer** builds the underlying platform, fixes core bugs, and creates new engine adapters to connect Graft with modern SIEM, EDR, and cloud detection analytics platforms (such as Microsoft Sentinel, Splunk, CrowdStrike, and Elastic).
+The **Core Developer** builds the underlying platform, fixes core bugs, and creates new engine adapters to connect Graft with modern SIEM, CTI, EDR, and cloud detection analytics platforms (shipping with **Google SecOps** and **Google Threat Intelligence**, and extensible to Microsoft Sentinel, Splunk, CrowdStrike, and Elastic).
 
 Graft is engineered around strict **Hexagonal Architecture (Ports & Adapters)**. The Core is 100% engine-agnostic and never imports third-party cloud SDKs or SIEM clients. The entire burden of vendor protocol translation, REST communication, and query formatting is encapsulated within self-contained engine adapters.
 
@@ -28,9 +28,9 @@ flowchart TD
     end
 
     subgraph DrivenAdapters["Driven Adapters (src/graft/engines/)"]
-        SECOPS["Google SecOps Adapter<br/>(Reference Implementation)"]
-        SENTINEL["Microsoft Sentinel Adapter<br/>(Future Engine)"]
-        SPLUNK["Splunk Adapter<br/>(Future Engine)"]
+        SECOPS["Google SecOps Adapter<br/>(Shipped Engine)"]
+        GTI["Google Threat Intelligence Adapter<br/>(Shipped Engine)"]
+        FUTURE["Future Engines<br/>(Sentinel, Splunk, CrowdStrike, Wiz)"]
     end
 
     DrivingAdapters --> REGISTRY
@@ -94,3 +94,4 @@ uv run graft lint
 | **[Extending Graft: Adding New Engines](extending_engines.md)** | Complete tutorial on scaffolding a new engine adapter with `graft new engine`, implementing ports, registering schemas, and co-locating in-tree tests. |
 | **[Engineering Standards & Quality Gates](quality_and_standards.md)** | Engineering rules, the strict stdlib-first discipline, Test-Driven Development (TDD) conventions, and Scoped Commits. |
 | **[Google SecOps Engine Reference](../../src/graft/engines/secops/README.md)** | Full architectural and implementation walkthrough of the Google SecOps reference adapter. |
+| **[Google Threat Intelligence (`gti`) Engine Reference](../../src/graft/engines/gti/README.md)** | Package layout and architecture of the Google Threat Intelligence (VirusTotal v3 Livehunt & Retrohunt) engine adapter. |

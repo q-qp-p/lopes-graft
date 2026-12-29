@@ -84,7 +84,7 @@ jobs:
       - name: Generate threat matrix and visibility catalogs
         run: |
           mkdir -p exports layers
-          uv run graft export matrix --format navigator --out layers/attack_navigator_layer.json
+          uv run graft export navigator --out layers/attack_navigator_layer.json
           uv run graft export catalog --format markdown --out exports/ruleset_catalog.md
           uv run graft export catalog --format csv --out exports/ruleset_catalog.csv
 

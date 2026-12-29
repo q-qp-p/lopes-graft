@@ -7,6 +7,11 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 ## [Unreleased]
 
 ### Added
+- **Google Threat Intelligence (`gti`) Engine Adapter (`src/graft/engines/gti/`):**
+  - Zero-dependency `urllib.request` JSON:API REST client (`GTIClient`) for VirusTotal / Google Threat Intelligence v3 (`/api/v3/intelligence/hunting_rulesets` Livehunt and `/api/v3/intelligence/retrohunt_jobs` Retrohunt) with `owner:self` discovery isolation and pre-mutation ownership verification (`OwnershipGuardError`).
+  - Native YARA-X compiler (`GTICompilerAdapter`) partitioning top-level `import "<module>"` directives, injecting Graft `meta:` attribution (`graft_id`, `description`, `owners`, `mitre_tactic`, `mitre_technique`, `tags`), losslessly deconstructing remote rulesets during `graft gti pull`, and validating syntax via transient disabled probe rulesets (`graft gti verify`).
+  - Dual-mode replay harness (`GTIReplayAdapter`) executing offline deterministic synthetic `vt.*` / `strings:` unit tests in CI Gate 5b (`graft gti test`) alongside optional on-demand Retrohunt corpus jobs (`mode: "retrohunt"`).
+  - Decoupled engine-agnostic `BaseDeploymentConfig` in Core with GTI-native deployment schema (`type`, `subtype`, `enabled`, `daily_limit`, `corpus`, `start_time`, `end_time`, `notification_emails`), reference Livehunt/Retrohunt rulesets (`rulesets/gti/custom/*.yaml`), co-located engine guide (`src/graft/engines/gti/docs/README.md`), and CI/CD verification and deployment gates (`gti-cloud-gates`).
 - **Declarative Engine-Agnostic Datasets & Self-Expiring Suppressions (`datasets/<name>.yaml`):**
   - Standardized 2-block string dataset envelope (`metadata`, `values` of `0..1,000` unique literal strings) validated by `src/graft/core/schemas/base_dataset.schema.json` and scaffolded via `graft new dataset <name>`.
   - Inline UTC auto-expiration comments (`# ... ttl:YYYY-MM-DD`) evaluated automatically during dataset loading (`today_utc > ttl_date`), keeping expired entries in Git as an audit trail while removing them from downstream SIEM lookup tables during daily reconciliation.
@@ -35,6 +40,10 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
   - `test_documentation_integrity.py` enforcing zero workstation/corporate identifier leaks, valid relative Markdown links, co-located engine docs/templates, skill frontmatter validity, and `AGENTS.md` / track README indexing.
 
 ### Changed
+- **Brand Identity, Visual Assets & Documentation Alignment:**
+  - Refreshed `assets/graft-logo.svg`, `assets/architecture-overview.svg`, and `assets/attack-navigator-layer.svg`, and unified the Moss/Olive brand accent (`#5b8c2a`) across README badges, visual assets, and default ATT&CK Navigator layer exports (`graft export navigator`).
+  - Replaced the static `README.md` status badge with the live GitHub Actions `pr-validation.yml` badge and added a **Governance & Development** section linking `CONTRIBUTING.md`, `SECURITY.md`, `CODE_OF_CONDUCT.md`, and `CHANGELOG.md`.
+  - Standardized ATT&CK Navigator export examples and `.github/workflows/deploy-production.yml` on canonical `graft export navigator` (retaining `matrix` and `mitre` CLI aliases) and strengthened `test_documentation_integrity.py` to validate Markdown `#fragment` heading anchors across the repository.
 - **Ruleset, Schema & Governance Alignment:**
   - Migrated engine managed state manifests from `rulesets/<engine>/managed.yaml` to `rulesets/<engine>/managed/index.yaml`.
   - Renamed `base_rule.schema.json` to `base_custom.schema.json` and engine custom rule schemas from `rule.schema.json` to `custom.schema.json` across core and engine packages for consistent `custom` / `managed` naming.
